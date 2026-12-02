@@ -103,6 +103,43 @@ async def test_extract_single_chunk_does_not_retry_non_transient_error(monkeypat
     assert has_relevant_data is False
     assert chain.ainvoke.await_count == 1
     append_job_error.assert_called_once()
+    assert "invalid prompt variable" not in append_job_error.await_args.args[1]
+
+
+@pytest.mark.asyncio
+async def test_extract_single_chunk_parse_failure_keeps_details_out_of_the_job_error():
+    """Job errors are shown to the user: the parse error and the model output stay in the log."""
+    chain = AsyncMock()
+    chain.ainvoke.return_value = _RetryResponse(items=["internal-model-output"])
+    chunk_id = uuid4()
+
+    def reject(result: _RetryResponse) -> list[str]:
+        raise ValueError("internal parser detail")
+
+    with (
+        patch("src.modules.digester.extraction.chunk_extraction.update_job_progress", new_callable=AsyncMock),
+        patch(
+            "src.modules.digester.extraction.chunk_extraction.append_job_error",
+            new_callable=AsyncMock,
+        ) as append_job_error,
+    ):
+        items, has_relevant_data = await extract_single_chunk(
+            run_name="Digester:TestExtraction",
+            schema="User resource documentation",
+            pydantic_model=_RetryResponse,
+            system_prompt="system",
+            user_prompt="user",
+            parse_fn=reject,
+            job_id=uuid4(),
+            chunk_id=chunk_id,
+            extraction_chain=chain,
+        )
+
+    assert (items, has_relevant_data) == ([], False)
+    append_job_error.assert_awaited_once()
+    assert append_job_error.await_args.args[1] == (
+        f"[Digester:TestExtraction] Failed to parse LLM output (chunk_id: {chunk_id})"
+    )
 
 
 @pytest.mark.asyncio
