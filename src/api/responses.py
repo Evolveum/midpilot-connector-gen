@@ -2,6 +2,7 @@
 #
 # Licensed under the EUPL-1.2 or later.
 
+import logging
 from typing import Optional
 from uuid import UUID
 
@@ -10,6 +11,8 @@ from pydantic import BaseModel
 from src.jobs import get_job_status
 from src.jobs.schema import BaseProgress, JobStatusMultiDocResponse, JobStatusStageResponse
 from src.shared.enums import JobStatus
+
+logger = logging.getLogger(__name__)
 
 
 async def build_stage_status_response(job_id: UUID | None) -> JobStatusStageResponse:
@@ -80,7 +83,9 @@ async def build_typed_job_status_response(job_id: UUID, model_cls: type[BaseMode
                             obj_class["relevantDocumentations"] = []
 
             result_payload = model_cls.model_validate(actual_result)
-        except Exception as exc:
+        except Exception:
+            # The validation error quotes the stored values; it belongs in the log, not the response.
+            logger.exception("[Api:JobStatus] Stored job result does not match %s", model_cls.__name__)
             return JobStatusMultiDocResponse(
                 jobId=status.get("jobId", job_id),
                 status=JobStatus.failed,
@@ -88,7 +93,7 @@ async def build_typed_job_status_response(job_id: UUID, model_cls: type[BaseMode
                 startedAt=status.get("startedAt"),
                 updatedAt=status.get("updatedAt"),
                 progress=status.get("progress"),
-                errors=[f"Corrupted result payload: {str(exc)}"],
+                errors=["Corrupted result payload"],
             )
 
     enum_status = JobStatus(raw_status)
