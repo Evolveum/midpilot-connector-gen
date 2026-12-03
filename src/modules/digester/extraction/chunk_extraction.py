@@ -617,9 +617,10 @@ async def extract_single_chunk(
         # Parse structured output
         try:
             items = parse_fn(result)
-        except (ValidationError, ValueError, json.JSONDecodeError) as exc:
+        except (ValidationError, ValueError, json.JSONDecodeError):
             snippet = _result_snippet(result)
-            error_message = f"[{run_name}] Failed to parse LLM output: {exc}. LLM output: {snippet}"
+            # The job error is shown to the user; the parse error and the output stay in the log.
+            error_message = f"[{run_name}] Failed to parse LLM output"
             if chunk_id:
                 error_message = f"{error_message} (chunk_id: {chunk_id})"
             logger.exception(
@@ -663,7 +664,7 @@ async def extract_single_chunk(
 
     except Exception as exc:
         raise_if_llm_unavailable(exc, context="extracting documentation")
-        error_message = f"[{run_name}] Failed to process chunk: {exc}"
+        error_message = f"[{run_name}] Failed to process chunk"
         if chunk_id:
             error_message = f"{error_message} (chunk_id: {chunk_id})"
         logger.exception("[Digester:ChunkExtraction] Operation %s failed for chunk %s", run_name, chunk_id)
@@ -726,8 +727,7 @@ async def run_item_build_parallel(
             logger.info(
                 "[Digester:BuildItem] Parsing %s failed for item %d/%d: %s", run_name, item_index, item_count, e
             )
-            snippet = _result_snippet(result)
-            error_msg = f"{error_context}Parse failed: {e}. LLM output: {snippet}"
+            error_msg = f"{error_context}Parse failed"
             await append_job_error(job_id, error_msg)
             return None
 
@@ -735,7 +735,7 @@ async def run_item_build_parallel(
     except Exception as e:
         raise_if_llm_unavailable(e, context="building extracted items")
         logger.exception("[Digester:BuildItem] Operation %s failed for item %d/%d", run_name, item_index, item_count)
-        error_msg = f"{error_context}Item building call failed: {e}"
+        error_msg = f"{error_context}Item building call failed"
         await append_job_error(job_id, error_msg)
         return None
 

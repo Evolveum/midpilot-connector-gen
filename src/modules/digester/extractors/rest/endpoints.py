@@ -244,7 +244,7 @@ async def extract_endpoints(
 
             except Exception as exc:
                 raise_if_llm_unavailable(exc, context="extracting endpoints")
-                error_message = f"[Digester:Endpoints] Failed to process chunk {chunk_id}: {exc}"
+                error_message = f"[Digester:Endpoints] Failed to process chunk {chunk_id}"
                 logger.exception(error_message)
                 await append_job_error(job_id, error_message)
                 return []
