@@ -39,9 +39,11 @@ from src.database.repositories.session_repository import SessionRepository
 ALEMBIC_DIRECTORY = Path(__file__).resolve().parents[3] / "alembic"
 DATASET_DIRECTORY = Path(__file__).resolve().parent / "datasets"
 
-# For each release: the revision it ships and a dataset in the shape of its data.
-# Upgrades must work from every published release. A dataset is therefore added for
-# each release with new revisions, and the older datasets are kept.
+# For each release with new revisions: the revision it ships and a dataset in the shape
+# of its data. Upgrades must work from every published release. The older datasets are
+# therefore kept. A release without new revisions gets no entry. It has the same schema
+# and data shape as the entry before it. For example, 1.0.1 and 1.0.2 are covered by
+# 1.0.0. The revision of every release is listed in docs/database-migrations.adoc.
 RELEASE_DATASETS = {
     "1.0.0": ("009", "release_1_0_0.sql"),
 }
@@ -144,11 +146,21 @@ class MigrationDatabase:
             async with driver_connection.transaction():
                 await driver_connection.execute(script)
 
+    async def upgrade_to_release(self, release: str) -> str:
+        """Migrates to the revision of ``release``. Returns the revision."""
+        revision, _ = RELEASE_DATASETS[release]
+        await self.upgrade(revision)
+        return revision
+
+    async def load_release_data(self, release: str) -> None:
+        """Stores the dataset of ``release``. Its INSERT statements name only the columns of that release."""
+        _, dataset = RELEASE_DATASETS[release]
+        await self.run_script((DATASET_DIRECTORY / dataset).read_text(encoding="utf-8"))
+
     async def seed_release(self, release: str) -> str:
         """Migrates to the revision of ``release`` and loads its dataset. Returns the revision."""
-        revision, dataset = RELEASE_DATASETS[release]
-        await self.upgrade(revision)
-        await self.run_script((DATASET_DIRECTORY / dataset).read_text(encoding="utf-8"))
+        revision = await self.upgrade_to_release(release)
+        await self.load_release_data(release)
         return revision
 
     async def fetch(self, query: str, **parameters: Any) -> list[dict[str, Any]]:
@@ -244,6 +256,12 @@ async def _count(db: Any, model: type[Base]) -> int:
 def release(request: pytest.FixtureRequest) -> str:
     """Each published release. The data of each of them must survive an upgrade."""
     return str(request.param)
+
+
+@pytest.fixture
+def latest_release() -> str:
+    """The newest release in ``RELEASE_DATASETS``. Later releases without new revisions have the same schema."""
+    return max(RELEASE_DATASETS, key=lambda release: tuple(int(part) for part in release.split(".")))
 
 
 @pytest_asyncio.fixture

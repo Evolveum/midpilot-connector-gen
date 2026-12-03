@@ -64,12 +64,21 @@ in `test/integration/migrations/` need PostgreSQL.
 | `test_release_data_survives_upgrade_and_rollback`,
   `test_shipped_revisions_are_unchanged`, `test_data_migrations_postgres.py`
 
+| Compatible with the latest release
+| After an upgrade, the code of the latest release still works with the new
+  schema. A revision does not remove, rename or retype a column that this
+  release uses. A new column allows NULL or has a default. A larger change is
+  split over two releases. See <<latest-release>>.
+| `test_latest_release_can_use_the_new_schema`
+
 | Can be rolled back
 | Every revision has a `downgrade()`. A downgrade to the revision of a
   release brings back the data of that release. After that, the image of
-  that release can be deployed again. There is one documented exception.
-  Revision `007` marks old unfinished jobs as failed. Its downgrade does not
-  change them back.
+  that release can be deployed again. Revisions `007` and `009` have known
+  limits. Revision `007` marks old unfinished jobs as failed, and its
+  downgrade does not change them back. The downgrade of `009` drops documents
+  that have no chunks. Both revisions were shipped in 1.0.0. A rollback to a
+  published release therefore never runs these downgrades.
 | `test_release_data_survives_upgrade_and_rollback`,
   `test_revision_implements_downgrade`, the tests in
   `test_data_migrations_postgres.py`
@@ -80,13 +89,36 @@ in `test/integration/migrations/` need PostgreSQL.
 | `test_real_database_upgrades_and_rolls_back_without_data_loss`
 
 | Tested on realistic data
-| Each release has a test dataset in `datasets/`. The dataset has the same
-  shape as the data of that release. Each revision that changes stored data
+| Each release with new revisions has a test dataset in `datasets/`. The
+  dataset has the same shape as the data of that release. See
+  <<release-revisions>>. Each revision that changes stored data
   has its own test. A copy of a real database, for example a local one or
   staging, can be tested too.
 | `test_data_migrations_postgres.py`,
   `test_real_database_migration_postgres.py`
 |===
+
+[#release-revisions]
+== Revisions of the releases
+
+The table lists the revision of each published release. A rollback
+downgrades the database to the revision of the release that is deployed
+again.
+
+[cols="1,1,2", options="header"]
+|===
+| Release | Revision | Test dataset
+
+| 1.0.0 | `009` | `release_1_0_0.sql`
+| 1.0.1 | `009` | `release_1_0_0.sql`
+| 1.0.2 | `009` | `release_1_0_0.sql`
+|===
+
+Releases 1.0.1 and 1.0.2 added no revision and did not change the shape of
+the stored data. The dataset of 1.0.0 therefore covers them too. A new
+dataset is only added for a release with new revisions. In
+`RELEASE_DATASETS` in `test/integration/migrations/conftest.py`, it is
+registered under that release.
 
 [#verifying-an-upgrade]
 == Verifying an upgrade
@@ -127,8 +159,9 @@ uv run alembic downgrade <revision of the previous release>
 ----
 . The image of the previous release is deployed.
 
-The revision of each release is listed in `RELEASE_DATASETS` in
-`test/integration/migrations/conftest.py`.
+The order is important. The previous image does not know the new revisions.
+Its `migrate` initContainer stops on the newer revision of the database. The
+revision of each release is listed in <<release-revisions>>.
 
 == Why Alembic
 
@@ -346,6 +379,8 @@ set. The next free number is used.
 . The data must be kept. New columns that cannot be NULL are filled. Existing
   data is converted in place. A `downgrade()` is written. A change that cannot
   be undone is explained in the revision and covered by a test.
+. The code of the latest release must still work with the new schema. See
+  <<latest-release>>.
 . A revision that changes stored data gets a test in
   `test_data_migrations_postgres.py`, in the style of the existing tests.
   Rows are stored in the schema of the previous revision. Then the database is
@@ -354,7 +389,69 @@ set. The next free number is used.
 . The PostgreSQL tests are run, including the real-data test with a local
   database.
 
-== When a release ships new revisions
+[#latest-release]
+== Compatibility with the latest release
+
+After an upgrade, the code of the latest release must still work with the new
+schema. That code knows only the columns of its own schema. It fails if a
+column is missing or has another type. It also fails if the database needs a
+value that the release does not write.
+
+The current Helm chart does not depend on this yet. It uses the `Recreate`
+strategy. The old pod is stopped before the new pod upgrades the database, so
+the two versions never run at the same time. The rule is still kept for two
+reasons:
+
+* A rolling update avoids the short outage of `Recreate`. During a rolling
+  update, the old and the new version run at the same time. This is only
+  possible when the old version works with the new schema.
+* The API and the job workers can run as separate processes. Workers of the
+  old version can then still run for a short time after the upgrade.
+
+Some changes are compatible and can be made in one release. Other changes
+are split over two releases:
+
+[cols="2,1,3", options="header"]
+|===
+| Change | One release | How it is made
+
+| A new table
+| Yes
+| The latest release does not use the table.
+
+| A new column that allows NULL or has a default
+| Yes
+| The latest release does not write the column. The database fills it.
+
+| A new column that does not allow NULL and has no default
+| No
+| The column gets a default first. In the next release, the default can be
+  removed, because the code of the latest release then writes the column.
+
+| A removed or renamed column or table, or a new column type
+| No
+| The first release stops using the old column. The next release removes it.
+  The test gets an explicit exception for this column. The exception is
+  reviewed together with the revision.
+
+| A new constraint that rejects rows of the latest release
+| No
+| The first release stops writing such rows, and existing rows are fixed.
+  The next release adds the constraint.
+|===
+
+`test_latest_release_can_use_the_new_schema` checks the rule. The latest
+release is the newest release in `RELEASE_DATASETS`. A later release without
+new revisions has the same schema. The test compares the columns of that
+release with the columns after the upgrade. Then it stores the dataset of
+that release in the new schema. The dataset uses the INSERT statements of
+that release, so a new constraint that rejects its rows is found too.
+
+== When a release is published
+
+A row is added to <<release-revisions>> for every release, also for a
+release without new revisions. A release with new revisions also needs these
+steps:
 
 . Each new revision is added to `SHIPPED_REVISION_FINGERPRINTS` in
   `test/unit/migrations/test_migration_scripts.py`, with an empty string as

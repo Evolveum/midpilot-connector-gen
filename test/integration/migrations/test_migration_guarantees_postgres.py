@@ -10,7 +10,8 @@ These tests check that:
 * the result matches the application models,
 * a repeated upgrade changes nothing,
 * a failed upgrade leaves the database unchanged,
-* the data of every published release survives an upgrade and a rollback.
+* the data of every published release survives an upgrade and a rollback,
+* the code of the latest release still works with the upgraded schema.
 """
 
 import shutil
@@ -56,6 +57,41 @@ def upgrade() -> None:
 def downgrade() -> None:
     pass
 """
+
+# What the code of a release needs from each column: the same type, and a way to store
+# a row without a value for the column.
+_COLUMNS = """
+    SELECT table_name, column_name, udt_name, character_maximum_length,
+           is_nullable = 'YES' AS nullable,
+           column_default IS NOT NULL OR is_identity = 'YES' OR is_generated = 'ALWAYS' AS has_default
+    FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name <> 'alembic_version'
+"""
+
+Columns = dict[tuple[str, str], dict]
+
+
+async def _columns(database) -> Columns:
+    return {(row["table_name"], row["column_name"]): row for row in await database.fetch(_COLUMNS)}
+
+
+def _incompatible_columns(release: Columns, head: Columns) -> list[str]:
+    """The column changes that break the code of the release."""
+    release_tables = {table for table, _ in release}
+    problems = []
+    for key, old in release.items():
+        new = head.get(key)
+        name = ".".join(key)
+        if new is None:
+            problems.append(f"{name} is removed or renamed")
+        elif (new["udt_name"], new["character_maximum_length"]) != (old["udt_name"], old["character_maximum_length"]):
+            problems.append(f"{name} has another type")
+        elif old["nullable"] and not (new["nullable"] or new["has_default"]):
+            problems.append(f"{name} no longer allows NULL and has no default")
+    for key, new in head.items():
+        if key[0] in release_tables and key not in release and not (new["nullable"] or new["has_default"]):
+            problems.append(f"{'.'.join(key)} is new, does not allow NULL and has no default")
+    return problems
 
 
 @pytest.mark.asyncio
@@ -131,3 +167,24 @@ async def test_failed_upgrade_leaves_the_database_unchanged(migration_database, 
     assert await migration_database.revision() == release_revision
     assert await migration_database.schema() == schema
     assert await migration_database.data_fingerprint() == data
+
+
+@pytest.mark.asyncio
+async def test_latest_release_can_use_the_new_schema(migration_database, latest_release) -> None:
+    """The code of the latest release still works after the upgrade to the newest revision.
+
+    That code knows only the columns of its own schema. A revision therefore must not
+    remove, rename or retype such a column. A column that the release can leave empty
+    must still allow NULL or have a default. A new column in an existing table must
+    allow NULL or have a default too, because the release does not write it. A change
+    that breaks these rules is split over two releases.
+    """
+    await migration_database.upgrade_to_release(latest_release)
+    release_columns = await _columns(migration_database)
+    await migration_database.upgrade("head")
+
+    problems = _incompatible_columns(release_columns, await _columns(migration_database))
+    assert not problems, f"release {latest_release} cannot use the new schema: {problems}"
+
+    # The dataset is stored with the INSERT statements of the release. New constraints must accept them.
+    await migration_database.load_release_data(latest_release)
