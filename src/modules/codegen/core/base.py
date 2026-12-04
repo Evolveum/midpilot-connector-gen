@@ -356,8 +356,8 @@ class BaseGroovyGenerator(ABC):
 
         except JobClaimLostError:
             raise
-        except Exception as exc:
-            error_message = f"[{self.config.run_name}] Cleanup pass failed: {exc}"
+        except Exception:
+            error_message = f"[{self.config.run_name}] Cleanup pass failed"
             logger.exception("[Codegen:Generation] Cleanup pass failed")
             await append_job_error(job_id, error_message)
             return code
@@ -433,7 +433,7 @@ class BaseGroovyGenerator(ABC):
         except Exception as exc:
             raise_if_llm_unavailable(exc, context="generating connector code")
             logger.exception("[Codegen:Generation] Failed to process %s", context)
-            await append_job_error(job_id, f"[{self.config.run_name}] Failed to process {context}: {exc}")
+            await append_job_error(job_id, f"[{self.config.run_name}] Failed to process {context}")
             return None
 
     async def _load_documentation_items(self, session_id: UUID) -> List[Dict[str, Any]]:

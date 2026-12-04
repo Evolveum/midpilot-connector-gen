@@ -195,8 +195,8 @@ async def rank_connectivity_candidates(
         )
         return ranked
 
-    except Exception as exc:
-        error_msg = f"[Digester:ConnectivityEndpoint] Ranking LLM call failed: {exc}"
+    except Exception:
+        error_msg = "[Digester:ConnectivityEndpoint] Ranking LLM call failed"
         logger.exception(error_msg)
         await append_job_error(job_id, error_msg)
         return candidates

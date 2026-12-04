@@ -44,6 +44,10 @@ directly.
 
 | link:configuration.adoc[Configuration]
 | Environment-variable based settings and the most important tunables.
+
+| link:database-migrations.adoc[Database migrations]
+| Alembic schema migrations. Their guarantees, the checks of an upgrade and the
+  migration tests, also with a copy of real data.
 |===
 
 == API reference

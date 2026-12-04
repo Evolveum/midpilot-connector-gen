@@ -224,8 +224,8 @@ async def run_connector_fix_pass(
         )
     except Exception as exc:
         raise_if_llm_unavailable(exc, context="fixing connector code")
-        # The job record carries no traceback, so the reason has to travel in the message.
-        await report_job_error(logger, job_id, "[Codegen:Fix] Fix pass failed: %s", exc, exception=True)
+        # The job error is shown to the user; the cause stays in the logged traceback.
+        await report_job_error(logger, job_id, "[Codegen:Fix] Fix pass failed", exception=True)
         raise ConnectorFixPassFailedError() from exc
 
     if not isinstance(response, ConnectorFixLLMResponse):

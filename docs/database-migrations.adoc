@@ -1,0 +1,467 @@
+= Database migrations
+:toc: left
+
+link:index.adoc[← Documentation index]
+
+The database schema is changed with https://alembic.sqlalchemy.org/[Alembic].
+Each change is a numbered revision in `alembic/versions/`, for example `001_…`
+and `002_…`. Each revision points to the revision before it. The history is
+therefore one ordered chain. A new revision is always added at the end.
+
+The revisions must describe the same schema as the SQLAlchemy models in
+`src/database/models/`. Any difference between them is reported by
+`alembic check`.
+
+A database is upgraded with one command:
+
+[source,bash]
+----
+uv run alembic upgrade head
+----
+
+In Kubernetes, the command is not run by hand. It is run by the `migrate`
+initContainer of the Helm chart before the API container starts. An upgrade
+therefore only means deploying the new image.
+
+== Guarantees
+
+Every guarantee in this table is checked by tests. The tests in
+`test/unit/migrations/` need no database and are run in the build. The tests
+in `test/integration/migrations/` need PostgreSQL.
+
+[cols="1,3,2", options="header"]
+|===
+| Guarantee | Meaning | Tested by
+
+| Ordered
+| Revisions always run in the same order, from `001` to the latest one. A new
+  revision is added at the end. Existing revisions are never moved, renumbered
+  or rewritten.
+| `test_revisions_form_one_numbered_chain`,
+  `test_every_revision_upgrades_and_downgrades_in_order`
+
+| Idempotent
+| The current revision is stored in the `alembic_version` table. Only the
+  missing revisions are run. A repeated `alembic upgrade head` changes
+  nothing.
+| `test_repeated_upgrade_changes_nothing`
+
+| Atomic
+| All missing revisions are run in one transaction. If one revision fails,
+  the whole upgrade is rolled back. The database stays exactly as it was.
+  For this reason, `op.get_context().autocommit_block()` and
+  `CREATE INDEX CONCURRENTLY` must not be used in a revision. Both run
+  outside the transaction.
+| `test_failed_upgrade_leaves_the_database_unchanged`,
+  `test_revision_stays_inside_the_upgrade_transaction`,
+  `test_whole_history_renders_as_offline_sql`
+
+| Data is kept
+| An upgrade is possible from any published release. The data of that
+  release survives the upgrade. Every row can be read by the application
+  after the upgrade. A revision is never changed after a release. This is
+  checked by a test.
+| `test_release_data_survives_upgrade_and_rollback`,
+  `test_shipped_revisions_are_unchanged`, `test_data_migrations_postgres.py`
+
+| Compatible with the latest release
+| After an upgrade, the code of the latest release still works with the new
+  schema. A revision does not remove, rename or retype a column that this
+  release uses. A new column allows NULL or has a default. A larger change is
+  split over two releases. See <<latest-release>>.
+| `test_latest_release_can_use_the_new_schema`
+
+| Can be rolled back
+| Every revision has a `downgrade()`. A downgrade to the revision of a
+  release brings back the data of that release. After that, the image of
+  that release can be deployed again. Revisions `007` and `009` have known
+  limits. Revision `007` marks old unfinished jobs as failed, and its
+  downgrade does not change them back. The downgrade of `009` drops documents
+  that have no chunks. Both revisions were shipped in 1.0.0. A rollback to a
+  published release therefore never runs these downgrades.
+| `test_release_data_survives_upgrade_and_rollback`,
+  `test_revision_implements_downgrade`, the tests in
+  `test_data_migrations_postgres.py`
+
+| Can be verified
+| An upgrade can be checked before and after it runs. See
+  <<verifying-an-upgrade>>.
+| `test_real_database_upgrades_and_rolls_back_without_data_loss`
+
+| Tested on realistic data
+| Each release with new revisions has a test dataset in `datasets/`. The
+  dataset has the same shape as the data of that release. See
+  <<release-revisions>>. Each revision that changes stored data
+  has its own test. A copy of a real database, for example a local one or
+  staging, can be tested too.
+| `test_data_migrations_postgres.py`,
+  `test_real_database_migration_postgres.py`
+|===
+
+[#release-revisions]
+== Revisions of the releases
+
+The table lists the revision of each published release. A rollback
+downgrades the database to the revision of the release that is deployed
+again.
+
+[cols="1,1,2", options="header"]
+|===
+| Release | Revision | Test dataset
+
+| 1.0.0 | `009` | `release_1_0_0.sql`
+| 1.0.1 | `009` | `release_1_0_0.sql`
+| 1.0.2 | `009` | `release_1_0_0.sql`
+|===
+
+Releases 1.0.1 and 1.0.2 added no revision and did not change the shape of
+the stored data. The dataset of 1.0.0 therefore covers them too. A new
+dataset is only added for a release with new revisions. In
+`RELEASE_DATASETS` in `test/integration/migrations/conftest.py`, it is
+registered under that release.
+
+[#verifying-an-upgrade]
+== Verifying an upgrade
+
+=== Before the upgrade
+
+. `alembic current` must print a revision that is listed by
+  `alembic history`. This shows that the database was built by these
+  migrations.
+. The SQL of the upgrade is printed by `alembic upgrade head --sql` and
+  should be reviewed. It is one block that starts with `BEGIN;` and ends
+  with `COMMIT;`.
+. A recent database backup must be finished. The backups are described in
+  the deployment README.
+. Before a production upgrade, the same release has already passed staging.
+  The real-data test (<<real-data>>) is run against staging, never against
+  production.
+
+=== After the upgrade
+
+. `alembic current` must print the same revision as `alembic heads`.
+. `alembic check` must print `No new upgrade operations detected.` This means
+  that the schema matches the models of the deployed version.
+
+=== After a failed upgrade or for a rollback
+
+A failed upgrade needs no action on the database. The upgrade is rolled back
+automatically. The database keeps the same revision, schema and data as
+before. After the problem is fixed, `alembic upgrade head` is run again.
+
+A successful upgrade is rolled back in two steps:
+
+. The database is downgraded to the revision of the previous release:
++
+[source,bash]
+----
+uv run alembic downgrade <revision of the previous release>
+----
+. The image of the previous release is deployed.
+
+The order is important. The previous image does not know the new revisions.
+Its `migrate` initContainer stops on the newer revision of the database. The
+revision of each release is listed in <<release-revisions>>.
+
+== Why Alembic
+
+Several established migration tools were compared before the decision:
+Flyway, Liquibase, dbmate and Atlas. All of them solve the same basic problem
+as Alembic. Schema changes are kept as versioned files in the repository. The
+files are applied in a fixed order. A table in the database records which
+changes are already applied, so a repeated run applies nothing twice. The
+tools differ in three areas: the runtime they need, the format of the
+migrations, and how closely they work with the application code.
+
+=== The compared tools
+
+[cols="1,2,3,3", options="header"]
+|===
+| Tool | Runtime | Migration format | Notes
+
+| Alembic
+| Python, the same as the application
+| Python modules with `upgrade()` and `downgrade()`
+| Works with the SQLAlchemy models. Drafts revisions from the models and
+  reports differences between a database and the models. Can print the SQL of
+  an upgrade without a database.
+
+| Flyway
+| Java (JVM)
+| SQL files with a version in the file name
+| Simple and widely used. Checks that applied files were not changed. Undo
+  scripts are only part of the paid editions.
+
+| Liquibase
+| Java (JVM)
+| Changelogs in XML, YAML, JSON or SQL
+| Rich features, for example preconditions and rollback blocks for each
+  change. The changelog format is more verbose than plain SQL.
+
+| dbmate
+| Single Go binary
+| SQL files with an up and a down section
+| Very small and independent of the language of the application. Has no
+  knowledge of the application models.
+
+| Atlas
+| Single Go binary
+| Versioned SQL files, or a desired schema from which the changes are
+  computed
+| Computes migrations from a desired schema and can lint them for dangerous
+  changes. Works with SQLAlchemy only through an extra provider.
+|===
+
+=== Reasons for Alembic
+
+Same stack as the application::
+The service is written in Python and uses SQLAlchemy. Alembic is a project of
+the SQLAlchemy authors. It runs from the same image and with the same
+dependencies as the application. It reads the database address from the same
+`DATABASE__URL` setting. No second runtime, such as a JVM or a Go binary, has
+to be built, scanned for vulnerabilities and updated.
+
+Close connection to the models::
+The models in `src/database/models/` describe the schema that the code
+expects. A draft revision is created from them by
+`alembic revision --autogenerate`. After an upgrade, `alembic check` compares
+the database with the models. This comparison is used both as a check after
+each upgrade and in the tests. Of the other tools, only Atlas offers something
+similar, and only through an extra provider.
+
+Python when SQL is not enough::
+A revision is a Python module. Most of the work is done in plain SQL, but
+Python can be added where it helps. For example, revisions `008` and `009`
+repair inconsistent rows and log how many rows were changed. The same
+revisions also work in offline mode, where the SQL is only printed.
+
+Reviewable SQL::
+`alembic upgrade head --sql` prints the full SQL of an upgrade without a
+database. Before an upgrade in production, this SQL can be reviewed as one
+transaction block.
+
+Downgrade for every revision::
+Every revision contains its own `downgrade()`. A rollback to the previous
+release is therefore possible without extra tools or paid editions.
+
+Already in production::
+Release 1.0.0 shipped the revisions `001` to `009`, and every deployment ran
+them. A switch to another tool would require a baseline of each existing
+database in the new tool. All shipped revisions would have to be rewritten in
+the new format, and the old and the new history would have to produce exactly
+the same schema. The image and the `migrate` initContainer would need changes
+too. All of this adds risk to the upgrade of existing installations and does
+not add a new capability.
+
+=== Features of other tools and how they are covered
+
+Some features of the other tools are not part of Alembic. The tests of this
+project cover them:
+
+[cols="2,3", options="header"]
+|===
+| Feature | Coverage in this project
+
+| Flyway checks that applied scripts were not changed.
+| `test_shipped_revisions_are_unchanged` stores a fingerprint of every
+  shipped revision. Any change to the code of such a revision fails the build.
+
+| Liquibase supports preconditions before a change.
+| The checks before and after an upgrade (<<verifying-an-upgrade>>), and the
+  real-data test with its pre- and post-conditions.
+
+| Atlas lints migrations for dangerous changes.
+| The data tests compare the data before and after an upgrade and a rollback.
+  `test_revision_stays_inside_the_upgrade_transaction` rejects statements that
+  break the atomic upgrade.
+|===
+
+=== When the decision should be reviewed
+
+The decision is based on the current situation. It should be reviewed if:
+
+* another service, written in another language, has to change the same
+  database. A language-independent tool such as Flyway or dbmate would fit
+  better then.
+* the application stops using SQLAlchemy models. The main advantage of
+  Alembic would be lost then.
+* more automatic checks of risky changes are needed than the tests provide.
+  The lint features of Atlas would be worth a new evaluation then.
+
+== Running the migration tests
+
+The tests in `test/unit/migrations/` need no database and take a few
+seconds. They are part of `uv run poe qa`, so they are also run in the build.
+
+The tests in `test/integration/migrations/` need PostgreSQL and
+`TEST_DATABASE_URL`. The role in this URL needs the `CREATEDB` privilege.
+Each test creates its own `migration_test_*` database and deletes it at the
+end. The database in `TEST_DATABASE_URL` itself is never changed. Without
+`CREATEDB`, these tests are skipped.
+
+[NOTE]
+====
+`TEST_DATABASE_URL` is read by `uv run poe test` from `.env.test`. A value
+from the shell is ignored. So the privilege is needed by the role in
+`.env.test`. It is granted once by a superuser:
+
+[source,bash]
+----
+psql -c 'ALTER ROLE <test role> CREATEDB'
+----
+====
+
+[source,bash]
+----
+uv run poe test test/integration/migrations
+----
+
+[#real-data]
+=== Testing with a copy of real data
+
+The database to test is set in `MIGRATION_TEST_SOURCE_DATABASE_URL`. This
+database is only read, so read access is enough. It can be on a different
+server than `TEST_DATABASE_URL`.
+
+The test copies every row to the machine that runs it. For this reason, only
+databases without sensitive data are allowed as the source:
+
+[cols="1,1,3", options="header"]
+|===
+| Environment | Allowed as source | Reason
+
+| Local
+| Yes
+| Development data only.
+
+| Staging
+| Yes
+| Same releases and schema as production, but no sensitive data. Staging is
+  reached through a read-only role or through a dump that is restored locally.
+
+| Production
+| No
+| Real user data. It must not leave the production environment.
+|===
+
+The test runs these steps:
+
+. The database must have a revision that is known to this code.
+. The schema must be exactly what the migrations create for that revision.
+  This finds manual changes to the schema.
+. All rows are copied into a new scratch database. The copy must have the
+  same rows and values as the original.
+. The copy is upgraded to the latest revision. After that, `alembic check`
+  must pass and every row must be readable by the application.
+. The copy is downgraded to the original revision. The data must be the same
+  as in the original.
+
+[source,bash]
+----
+MIGRATION_TEST_SOURCE_DATABASE_URL=postgresql+asyncpg://user:password@host:5432/db \
+  uv run poe test test/integration/migrations/test_real_database_migration_postgres.py
+----
+
+With the local development database (about 320 MB), the test takes less than
+a minute.
+
+== Adding a revision
+
+. A new revision is created with:
++
+[source,bash]
+----
+uv run alembic revision --autogenerate -m "<what it does>"
+----
++
+The file is renamed to `0NN_<what_it_does>.py`, and `revision = "0NN"` is
+set. The next free number is used.
+. The data must be kept. New columns that cannot be NULL are filled. Existing
+  data is converted in place. A `downgrade()` is written. A change that cannot
+  be undone is explained in the revision and covered by a test.
+. The code of the latest release must still work with the new schema. See
+  <<latest-release>>.
+. A revision that changes stored data gets a test in
+  `test_data_migrations_postgres.py`, in the style of the existing tests.
+  Rows are stored in the schema of the previous revision. Then the database is
+  upgraded and the result is checked. Then it is downgraded and the data is
+  checked again.
+. The PostgreSQL tests are run, including the real-data test with a local
+  database.
+
+[#latest-release]
+== Compatibility with the latest release
+
+After an upgrade, the code of the latest release must still work with the new
+schema. That code knows only the columns of its own schema. It fails if a
+column is missing or has another type. It also fails if the database needs a
+value that the release does not write.
+
+The current Helm chart does not depend on this yet. It uses the `Recreate`
+strategy. The old pod is stopped before the new pod upgrades the database, so
+the two versions never run at the same time. The rule is still kept for two
+reasons:
+
+* A rolling update avoids the short outage of `Recreate`. During a rolling
+  update, the old and the new version run at the same time. This is only
+  possible when the old version works with the new schema.
+* The API and the job workers can run as separate processes. Workers of the
+  old version can then still run for a short time after the upgrade.
+
+Some changes are compatible and can be made in one release. Other changes
+are split over two releases:
+
+[cols="2,1,3", options="header"]
+|===
+| Change | One release | How it is made
+
+| A new table
+| Yes
+| The latest release does not use the table.
+
+| A new column that allows NULL or has a default
+| Yes
+| The latest release does not write the column. The database fills it.
+
+| A new column that does not allow NULL and has no default
+| No
+| The column gets a default first. In the next release, the default can be
+  removed, because the code of the latest release then writes the column.
+
+| A removed or renamed column or table, or a new column type
+| No
+| The first release stops using the old column. The next release removes it.
+  The test gets an explicit exception for this column. The exception is
+  reviewed together with the revision.
+
+| A new constraint that rejects rows of the latest release
+| No
+| The first release stops writing such rows, and existing rows are fixed.
+  The next release adds the constraint.
+|===
+
+`test_latest_release_can_use_the_new_schema` checks the rule. The latest
+release is the newest release in `RELEASE_DATASETS`. A later release without
+new revisions has the same schema. The test compares the columns of that
+release with the columns after the upgrade. Then it stores the dataset of
+that release in the new schema. The dataset uses the INSERT statements of
+that release, so a new constraint that rejects its rows is found too.
+
+== When a release is published
+
+A row is added to <<release-revisions>> for every release, also for a
+release without new revisions. A release with new revisions also needs these
+steps:
+
+. Each new revision is added to `SHIPPED_REVISION_FINGERPRINTS` in
+  `test/unit/migrations/test_migration_scripts.py`, with an empty string as
+  the fingerprint. Then `uv run poe test test/unit/migrations` is run. The
+  test fails and prints the fingerprint, which is copied into the file. From
+  then on, the test fails if the revision is changed.
+. A dataset `test/integration/migrations/datasets/release_X_Y_Z.sql` is
+  added. It contains data in the same shape as the release stores it. The
+  dataset is registered in `RELEASE_DATASETS` in
+  `test/integration/migrations/conftest.py`. The older datasets are kept,
+  because upgrades from every published release must still work.
+. Before the release, the real-data test is run against the staging
+  database.

@@ -340,7 +340,8 @@ async def _run_scrape_async(
                         documentation.url,
                         exc_info=batch,
                     )
-                    await append_job_error(job_id, f"Documentation processing failed for {documentation.url}: {batch}")
+                    # The job error is shown to the user; the cause stays in the logged traceback.
+                    await append_job_error(job_id, f"Documentation processing failed for {documentation.url}")
                     continue
 
                 chunks, chunk_errors = batch
@@ -353,9 +354,10 @@ async def _run_scrape_async(
                         chunk_error.url,
                         chunk_error.error,
                     )
+                    # The failure text is logged above and kept out of the job error shown to the user.
                     await append_job_error(
                         job_id,
-                        f"Chunk {chunk_error.chunk_index} of {chunk_error.url} skipped after failure: {chunk_error.error}",
+                        f"Chunk {chunk_error.chunk_index} of {chunk_error.url} skipped after failure",
                     )
         else:
             logger.info(

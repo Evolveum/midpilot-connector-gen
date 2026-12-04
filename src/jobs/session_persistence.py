@@ -127,8 +127,9 @@ async def persist_result_to_session(
             return True
     except JobClaimLostError:
         raise
-    except Exception as e:
-        error_msg = f"Session persistence failed for job {job_id} in session {session_id}: {e}"
+    except Exception:
+        # The job error is shown to the user; the cause stays in the logged traceback.
+        error_msg = "Session persistence failed"
         logger.exception("[Jobs:SessionPersistence] Session persistence failed for result key %s", session_result_key)
         try:
             await lifecycle._append_job_error_now(job_id, error_msg)
