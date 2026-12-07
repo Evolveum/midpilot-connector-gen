@@ -60,7 +60,9 @@ async def test_non_transient_chain_failure_is_recorded_and_raised():
         await _run_with_chain_response(ValueError("malformed structured output"), errors)
 
     errors.assert_awaited_once()
-    assert "malformed structured output" in _reported(errors)
+    # The job error is shown to the user; the exception reaches only the logged traceback.
+    assert _reported(errors) == "[Codegen:Fix] Fix pass failed"
+    assert errors.await_args.kwargs["exception"] is True
 
 
 @pytest.mark.asyncio

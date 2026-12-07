@@ -56,4 +56,5 @@ async def test_build_typed_job_status_response_keeps_timestamps_for_a_corrupted_
     assert response.updatedAt == status["updatedAt"]
     assert response.progress is not None
     assert (response.progress.stage, response.progress.message) == ("finished", "done")
-    assert response.errors and "Corrupted result payload" in response.errors[0]
+    # The validation error quotes stored values; only the fact of the corruption reaches the client.
+    assert response.errors == ["Corrupted result payload"]

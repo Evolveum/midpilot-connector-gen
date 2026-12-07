@@ -203,11 +203,11 @@ async def _parse_relations_result(
         logger.warning("[Digester:Relations] Could not parse result format")
         return []
 
-    except Exception as exc:
+    except Exception:
         if job_id is not None and idx is not None:
             total = total_chunks or 0
             prefix = "[Digester:Relations] "
-            error_message = f"{prefix}Failed to parse chunk {idx + 1}/{total if total else '?'}: {exc}"
+            error_message = f"{prefix}Failed to parse chunk {idx + 1}/{total if total else '?'}"
             if chunk_id:
                 error_message = f"{error_message} (chunk_id: {chunk_id})"
             logger.exception(error_message)
@@ -238,7 +238,7 @@ async def _extract_from_chunk(
     except Exception as exc:
         raise_if_llm_unavailable(exc, context="extracting relations")
         total = total_chunks or 0
-        error_message = f"[Digester:Relations] Failed to process chunk {idx + 1}/{total if total else '?'}: {exc}"
+        error_message = f"[Digester:Relations] Failed to process chunk {idx + 1}/{total if total else '?'}"
         if chunk_id:
             error_message = f"{error_message} (chunk_id: {chunk_id})"
         logger.exception(error_message)

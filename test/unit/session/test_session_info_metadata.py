@@ -30,119 +30,97 @@ def _stored(metadata: InfoMetadata) -> dict:
     return {"infoMetadata": metadata.model_dump(by_alias=True)}
 
 
-def test_resolve_session_api_type_defaults_to_rest():
-    assert resolve_session_api_type([]) == ApiType.REST
+_REST_URL = "https://h/api/v2/"
+_SCIM_URL = "https://h/scim/v2/"
+
+_REST_AND_SCIM = _stored(
+    InfoMetadata(
+        api_type=[ApiType.REST, ApiType.SCIM],
+        rest_availability=RestAvailabilityInfo(
+            base_api_endpoint=[BaseAPIEndpoint(uri=_REST_URL, api_type=ApiType.REST)]
+        ),
+        scim_availability=ScimAvailabilityInfo(
+            base_api_endpoint=[BaseAPIEndpoint(uri=_SCIM_URL, api_type=ApiType.SCIM)]
+        ),
+    )
+)
+_SCIM_SESSION_WITH_ONLY_A_REST_BLOCK = _stored(
+    InfoMetadata(
+        api_type=[ApiType.SCIM],
+        rest_availability=RestAvailabilityInfo(base_api_endpoint=[BaseAPIEndpoint(uri=_REST_URL)]),
+    )
+)
+_REST_AND_SQL = _stored(
+    InfoMetadata(
+        api_type=[ApiType.REST, ApiType.SQL],
+        rest_availability=RestAvailabilityInfo(base_api_endpoint=[BaseAPIEndpoint(uri=_REST_URL)]),
+        sql_availability=SqlAvailabilityInfo(database_name="hr_db"),
+    )
+)
 
 
-def test_resolve_session_api_type_prefers_sql():
-    assert resolve_session_api_type(["rest", "sql"]) == ApiType.SQL
-
-
-def test_resolve_session_api_type_detects_scim_case_insensitively():
-    assert resolve_session_api_type([" scim "]) == ApiType.SCIM
+@pytest.mark.parametrize(
+    ("api_types", "expected"),
+    [
+        pytest.param([], ApiType.REST, id="defaults-to-rest"),
+        pytest.param(["rest", "sql"], ApiType.SQL, id="prefers-sql"),
+        pytest.param([" scim "], ApiType.SCIM, id="scim-case-insensitively"),
+    ],
+)
+def test_resolve_session_api_type(api_types, expected):
+    assert resolve_session_api_type(api_types) == expected
 
 
 def test_is_sql_api_detects_sql_case_insensitively():
     assert is_sql_api([" sql "])
 
 
-def test_extract_base_api_url_reads_rest_block_for_rest_session():
-    stored = _stored(
-        InfoMetadata(
-            api_type=[ApiType.REST],
-            rest_availability=RestAvailabilityInfo(base_api_endpoint=[BaseAPIEndpoint(uri="https://h/api/v2/")]),
-        )
-    )
-    assert extract_base_api_url(stored) == "https://h/api/v2/"
-
-
-def test_extract_base_api_url_prefers_scim_block_for_scim_session():
-    stored = _stored(
-        InfoMetadata(
-            api_type=[ApiType.REST, ApiType.SCIM],
-            rest_availability=RestAvailabilityInfo(
-                base_api_endpoint=[BaseAPIEndpoint(uri="https://h/api/v2/", api_type=ApiType.REST)]
+@pytest.mark.parametrize(
+    ("stored", "protocol", "expected"),
+    [
+        pytest.param(
+            _stored(
+                InfoMetadata(
+                    api_type=[ApiType.REST],
+                    rest_availability=RestAvailabilityInfo(base_api_endpoint=[BaseAPIEndpoint(uri=_REST_URL)]),
+                )
             ),
-            scim_availability=ScimAvailabilityInfo(
-                base_api_endpoint=[BaseAPIEndpoint(uri="https://h/scim/v2/", api_type=ApiType.SCIM)]
-            ),
-        )
-    )
-    # SCIM is the resolved protocol when both REST and SCIM are present, so its block wins.
-    assert extract_base_api_url(stored) == "https://h/scim/v2/"
+            None,
+            _REST_URL,
+            id="rest-session-reads-rest-block",
+        ),
+        # SCIM is the resolved protocol when both REST and SCIM are present, so its block wins.
+        pytest.param(_REST_AND_SCIM, None, _SCIM_URL, id="rest-and-scim-session-prefers-scim-block"),
+        pytest.param(_REST_AND_SCIM, ApiType.REST, _REST_URL, id="explicit-rest"),
+        pytest.param(_REST_AND_SCIM, ApiType.SCIM, _SCIM_URL, id="explicit-scim"),
+        pytest.param(_SCIM_SESSION_WITH_ONLY_A_REST_BLOCK, None, _REST_URL, id="falls-back-to-other-http-block"),
+        pytest.param(_SCIM_SESSION_WITH_ONLY_A_REST_BLOCK, ApiType.SCIM, "", id="explicit-protocol-does-not-fall-back"),
+        pytest.param(_stored(InfoMetadata(api_type=[ApiType.SQL])), None, "", id="no-endpoints"),
+        pytest.param(None, None, "", id="no-metadata"),
+    ],
+)
+def test_extract_base_api_url(stored, protocol, expected):
+    assert extract_base_api_url(stored, protocol) == expected
 
 
-def test_extract_base_api_url_honors_explicit_protocol():
-    stored = _both_blocks_session()
-
-    assert extract_base_api_url(stored, ApiType.REST) == "https://h/api/v2/"
-    assert extract_base_api_url(stored, ApiType.SCIM) == "https://h/scim/v2/"
-
-
-def test_extract_base_api_url_with_explicit_protocol_does_not_fallback():
-    stored = _stored(
-        InfoMetadata(
-            api_type=[ApiType.SCIM],
-            rest_availability=RestAvailabilityInfo(base_api_endpoint=[BaseAPIEndpoint(uri="https://h/api/v2/")]),
-        )
-    )
-
-    assert extract_base_api_url(stored, ApiType.SCIM) == ""
-
-
-def test_extract_base_api_url_falls_back_to_other_http_block():
-    # SCIM session but the SCIM block has no endpoint -> fall back to the REST block.
-    stored = _stored(
-        InfoMetadata(
-            api_type=[ApiType.SCIM],
-            rest_availability=RestAvailabilityInfo(base_api_endpoint=[BaseAPIEndpoint(uri="https://h/api/v2/")]),
-        )
-    )
-    assert extract_base_api_url(stored) == "https://h/api/v2/"
-
-
-def test_extract_base_api_url_empty_when_no_endpoints():
-    assert extract_base_api_url(_stored(InfoMetadata(api_type=[ApiType.SQL]))) == ""
-    assert extract_base_api_url(None) == ""
-
-
-def test_extract_database_name_reads_sql_block():
-    stored = _stored(InfoMetadata(api_type=[ApiType.SQL], sql_availability=SqlAvailabilityInfo(database_name="hr_db")))
-    assert extract_database_name(stored) == "hr_db"
-
-
-def test_extract_database_name_honors_explicit_protocol():
-    stored = _stored(
-        InfoMetadata(
-            api_type=[ApiType.REST, ApiType.SQL],
-            rest_availability=RestAvailabilityInfo(base_api_endpoint=[BaseAPIEndpoint(uri="https://h/api/v2/")]),
-            sql_availability=SqlAvailabilityInfo(database_name="hr_db"),
-        )
-    )
-
-    assert extract_database_name(stored, ApiType.REST) == ""
-    assert extract_database_name(stored, ApiType.SCIM) == ""
-    assert extract_database_name(stored, ApiType.SQL) == "hr_db"
-
-
-def test_extract_database_name_empty_for_non_sql():
-    assert extract_database_name(_stored(InfoMetadata(api_type=[ApiType.REST]))) == ""
-    assert extract_database_name(None) == ""
-
-
-def _both_blocks_session() -> dict:
-    """Stored metadata exposing both a REST and a SCIM base endpoint."""
-    return _stored(
-        InfoMetadata(
-            api_type=[ApiType.REST, ApiType.SCIM],
-            rest_availability=RestAvailabilityInfo(
-                base_api_endpoint=[BaseAPIEndpoint(uri="https://h/api/v2/", api_type=ApiType.REST)]
-            ),
-            scim_availability=ScimAvailabilityInfo(
-                base_api_endpoint=[BaseAPIEndpoint(uri="https://h/scim/v2/", api_type=ApiType.SCIM)]
-            ),
-        )
-    )
+@pytest.mark.parametrize(
+    ("stored", "protocol", "expected"),
+    [
+        pytest.param(
+            _stored(InfoMetadata(api_type=[ApiType.SQL], sql_availability=SqlAvailabilityInfo(database_name="hr_db"))),
+            None,
+            "hr_db",
+            id="sql-session-reads-sql-block",
+        ),
+        pytest.param(_REST_AND_SQL, ApiType.REST, "", id="explicit-rest"),
+        pytest.param(_REST_AND_SQL, ApiType.SCIM, "", id="explicit-scim"),
+        pytest.param(_REST_AND_SQL, ApiType.SQL, "hr_db", id="explicit-sql"),
+        pytest.param(_stored(InfoMetadata(api_type=[ApiType.REST])), None, "", id="non-sql-session"),
+        pytest.param(None, None, "", id="no-metadata"),
+    ],
+)
+def test_extract_database_name(stored, protocol, expected):
+    assert extract_database_name(stored, protocol) == expected
 
 
 @pytest.mark.asyncio

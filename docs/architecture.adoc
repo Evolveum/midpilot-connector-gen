@@ -131,7 +131,7 @@ is written to the session (key-value rows in `session_data`) or to
 persisted in `jobs` / `job_progress`. Versioned execution payloads, atomic
 claims, heartbeats, and execution tokens make jobs resumable and safe
 across worker processes and pod restarts. Schema changes go through Alembic
-migrations.
+migrations, see link:database-migrations.adoc[Database migrations].
 
 == Observability
 

@@ -110,7 +110,7 @@ async def generate_groovy(
 
     except Exception as exc:
         raise_if_llm_unavailable(exc, context=f"generating code for {object_class}")
-        error_message = f"[{run_name}] Generation failed: {exc}"
+        error_message = f"[{run_name}] Generation failed"
         logger.exception("[Codegen:Generation] Generation failed")
         await append_job_error(job_id, error_message)
         await append_job_error(job_id, NO_REPAIR_GENERATED if repair_context else NO_CODE_GENERATED)

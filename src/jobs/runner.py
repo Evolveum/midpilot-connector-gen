@@ -8,7 +8,7 @@ import asyncio
 import inspect
 import logging
 import time
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, Awaitable, Callable, Dict, Optional, Tuple, Union
 from uuid import UUID
 
@@ -39,6 +39,13 @@ from src.shared.job_types import JobType, job_type_policy, parse_job_type
 
 logger = logging.getLogger(__name__)
 
+# Stored on a job that failed with anything but a domain error. Job errors are shown to
+# the user, and the text of an unexpected exception may carry internals (SQL, URLs,
+# validated values); the exception itself is logged with its traceback instead.
+UNEXPECTED_JOB_FAILURE_MESSAGE = (
+    "The job failed because of an internal error. Please try again or contact the administrator."
+)
+
 
 async def schedule_coroutine_job(
     *,
@@ -57,12 +64,17 @@ async def schedule_coroutine_job(
     await_documentation: bool = False,
     await_documentation_timeout: Optional[float] = None,
     binary_artifacts: Mapping[str, bytes] | None = None,
+    initial_errors: Sequence[str] = (),
 ) -> UUID:
     """Persist a queued job in the caller's database transaction.
 
     The API transaction also writes the session's job pointer. A worker can see
     the job only after both records commit, which removes the schedule/pointer
     race present in the former process-local task implementation.
+
+    ``initial_errors`` are non-fatal errors already known when the job is scheduled. They
+    are recorded on the job immediately, so they survive both a worker run and a cache
+    reuse that does not carry the source job's errors.
     """
     job_type_policy(job_type)  # Reject a type without a declared policy before anything is persisted.
     if dynamic_input_enabled and dynamic_input_provider is None:
@@ -88,6 +100,8 @@ async def schedule_coroutine_job(
         documentation_wait_timeout_seconds=await_documentation_timeout if await_documentation else None,
         max_attempts=config.jobs.max_attempts,
     )
+    for message in initial_errors:
+        await repo.append_job_error(job_id, message)
     if await_documentation:
         await repo.update_job_progress(
             job_id,
@@ -311,8 +325,10 @@ async def execute_claimed_job(claimed_job: ClaimedJob) -> None:
             logger.error("[Jobs:Runner] Job failed: %s", exc)
         else:
             logger.exception("[Jobs:Runner] Job failed during execution")
+        # Domain errors (any status) carry messages written for the user; anything else does not.
+        error = str(exc) if isinstance(exc, AppError) else UNEXPECTED_JOB_FAILURE_MESSAGE
         try:
-            await lifecycle.set_failed(claimed_job.job_id, error=str(exc))
+            await lifecycle.set_failed(claimed_job.job_id, error=error)
         except JobClaimLostError:
             logger.warning("[Jobs:Runner] Could not fail the job because its claim was already lost")
     finally:

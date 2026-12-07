@@ -325,9 +325,9 @@ async def _deduplicate_and_sort_object_classes(
             message="Confidence assignment finished",
         )
 
-    except Exception as exc:
+    except Exception:
         confidence_assignment_failed = True
-        error_message = f"[Digester:ObjectClasses] Confidence assignment failed: {exc}"
+        error_message = "[Digester:ObjectClasses] Confidence assignment failed"
         logger.exception(error_message)
         await append_job_error(job_id, error_message)
         await update_job_progress(
@@ -394,8 +394,8 @@ async def _deduplicate_and_sort_object_classes(
         )
         return ObjectClassesResponse(object_classes=final_sorted)
 
-    except Exception as exc:
-        error_message = f"[Digester:ObjectClasses] Sorting failed, using deterministic fallback: {exc}"
+    except Exception:
+        error_message = "[Digester:ObjectClasses] Sorting failed, using deterministic fallback"
         logger.exception(error_message)
         await append_job_error(job_id, error_message)
 

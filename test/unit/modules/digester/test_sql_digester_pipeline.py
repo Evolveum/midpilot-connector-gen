@@ -228,85 +228,107 @@ def test_collect_sql_tables_preserves_qualified_multi_schema_ddl_identity():
     assert [column["name"] for column in tables[1]["columns"]] == ["email"]
 
 
-def test_collect_sql_tables_preserves_catalog_and_schema_from_raw_json():
-    doc = _sql_doc(
-        json.dumps(
-            {
-                "tables": [
-                    {"catalog": "database1", "schema": "schema_a", "name": "users", "columns": []},
-                    {"catalog": "database1", "schema": "schema_b", "name": "users", "columns": []},
-                ]
-            }
-        )
-    )
+@pytest.mark.parametrize(
+    ("docs", "object_classes"),
+    [
+        pytest.param(
+            [
+                _sql_doc(
+                    json.dumps(
+                        {
+                            "tables": [
+                                {"catalog": "database1", "schema": "schema_a", "name": "users", "columns": []},
+                                {"catalog": "database1", "schema": "schema_b", "name": "users", "columns": []},
+                            ]
+                        }
+                    )
+                )
+            ],
+            ["database1.schema_a.users", "database1.schema_b.users"],
+            id="raw-json-keeps-catalog-and-schema",
+        ),
+        pytest.param(
+            [
+                _conndev_sql_doc("users", "schema_a", [], object_class="User"),
+                _conndev_sql_doc("users", "schema_b", [], object_class="User"),
+            ],
+            ["schema_a.users", "schema_b.users"],
+            id="one-public-class-bound-to-two-schemas-is-qualified",
+        ),
+        pytest.param(
+            [
+                _conndev_sql_table_doc("users", "schema_a", [], catalog="database1"),
+                _conndev_sql_table_doc("users", "schema_b", [], catalog="database1"),
+            ],
+            ["database1.schema_a.users", "database1.schema_b.users"],
+            id="colliding-sql-table-only-classes-are-qualified",
+        ),
+        pytest.param(
+            [
+                _conndev_sql_doc("users", "schema_a", [], object_class="SchemaAUser"),
+                _conndev_sql_doc("users", "schema_b", [], object_class="SchemaBUser"),
+            ],
+            ["SchemaAUser", "SchemaBUser"],
+            id="distinct-exported-class-names-are-kept",
+        ),
+    ],
+)
+def test_collect_sql_tables_names_same_named_tables_in_two_schemas(docs, object_classes):
+    tables = collect_sql_tables(docs)
 
-    tables = collect_sql_tables([doc])
-
-    assert [table["objectClass"] for table in tables] == [
-        "database1.schema_a.users",
-        "database1.schema_b.users",
-    ]
-
-
-def test_collect_sql_tables_marks_table_level_primary_key_columns():
-    doc = _sql_doc(
-        """
-        CREATE TABLE users (
-          id UUID NOT NULL,
-          username VARCHAR(255) NOT NULL,
-          CONSTRAINT users_pkey PRIMARY KEY (id)
-        );
-        """
-    )
-
-    tables = collect_sql_tables([doc])
-
-    assert tables[0]["primaryKey"] == ["id"]
-    assert tables[0]["columns"][0] == {"name": "id", "type": "UUID", "nullable": False, "primaryKey": True}
-    assert tables[0]["columns"][1] == {
-        "name": "username",
-        "type": "VARCHAR(255)",
-        "nullable": False,
-        "primaryKey": False,
-    }
-
-
-def test_collect_sql_tables_marks_composite_table_level_primary_key_columns():
-    doc = _sql_doc(
-        """
-        CREATE TABLE user_roles (
-          user_id UUID NOT NULL,
-          role_id UUID NOT NULL,
-          assigned_at TIMESTAMP,
-          PRIMARY KEY (user_id, role_id)
-        );
-        """
-    )
-
-    tables = collect_sql_tables([doc])
-
-    assert tables[0]["primaryKey"] == ["user_id", "role_id"]
-    assert [column["primaryKey"] for column in tables[0]["columns"]] == [True, True, False]
+    assert [table["objectClass"] for table in tables] == object_classes
 
 
-def test_collect_sql_tables_projects_raw_json_table_primary_key_to_columns():
-    doc = _sql_doc(
-        """
-        {"tables": [{
-          "name": "users",
-          "primaryKey": ["id"],
-          "columns": [
-            {"name": "id", "type": "uuid"},
-            {"name": "email", "type": "varchar"}
-          ]
-        }]}
-        """
-    )
+@pytest.mark.parametrize(
+    ("schema", "primary_key", "column_flags"),
+    [
+        pytest.param(
+            """
+            CREATE TABLE users (
+              id UUID NOT NULL,
+              username VARCHAR(255) NOT NULL,
+              CONSTRAINT users_pkey PRIMARY KEY (id)
+            );
+            """,
+            ["id"],
+            [True, False],
+            id="table-constraint",
+        ),
+        pytest.param(
+            """
+            CREATE TABLE user_roles (
+              user_id UUID NOT NULL,
+              role_id UUID NOT NULL,
+              assigned_at TIMESTAMP,
+              PRIMARY KEY (user_id, role_id)
+            );
+            """,
+            ["user_id", "role_id"],
+            [True, True, False],
+            id="composite-table-constraint",
+        ),
+        pytest.param(
+            """
+            {"tables": [{
+              "name": "users",
+              "primaryKey": ["id"],
+              "columns": [
+                {"name": "id", "type": "uuid"},
+                {"name": "email", "type": "varchar"}
+              ]
+            }]}
+            """,
+            ["id"],
+            [True, False],
+            id="raw-json-table",
+        ),
+    ],
+)
+def test_collect_sql_tables_projects_a_table_level_primary_key_to_columns(schema, primary_key, column_flags):
+    table = collect_sql_tables([_sql_doc(schema)])[0]
 
-    tables = collect_sql_tables([doc])
-
-    assert tables[0]["primaryKey"] == ["id"]
-    assert [column["primaryKey"] for column in tables[0]["columns"]] == [True, False]
+    assert table["primaryKey"] == primary_key
+    assert [column["primaryKey"] for column in table["columns"]] == column_flags
 
 
 @pytest.mark.parametrize(
@@ -735,42 +757,6 @@ def test_collect_sql_tables_rejects_ambiguous_catalog_for_unqualified_logical_so
 
     assert "database1.identity.users" in str(exc_info.value)
     assert "database2.identity.users" in str(exc_info.value)
-
-
-def test_collect_sql_tables_qualifies_one_public_class_bound_to_two_schemas():
-    docs = [
-        _conndev_sql_doc("users", "schema_a", [], object_class="User"),
-        _conndev_sql_doc("users", "schema_b", [], object_class="User"),
-    ]
-
-    tables = collect_sql_tables(docs)
-
-    assert [table["objectClass"] for table in tables] == ["schema_a.users", "schema_b.users"]
-
-
-def test_collect_sql_tables_qualifies_colliding_sql_table_only_classes():
-    docs = [
-        _conndev_sql_table_doc("users", "schema_a", [], catalog="database1"),
-        _conndev_sql_table_doc("users", "schema_b", [], catalog="database1"),
-    ]
-
-    tables = collect_sql_tables(docs)
-
-    assert [table["objectClass"] for table in tables] == [
-        "database1.schema_a.users",
-        "database1.schema_b.users",
-    ]
-
-
-def test_collect_sql_tables_preserves_distinct_exported_class_names_across_schemas():
-    docs = [
-        _conndev_sql_doc("users", "schema_a", [], object_class="SchemaAUser"),
-        _conndev_sql_doc("users", "schema_b", [], object_class="SchemaBUser"),
-    ]
-
-    tables = collect_sql_tables(docs)
-
-    assert [table["objectClass"] for table in tables] == ["SchemaAUser", "SchemaBUser"]
 
 
 @pytest.mark.asyncio

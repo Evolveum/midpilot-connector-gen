@@ -4,12 +4,13 @@
 
 import asyncio
 import logging
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, call, patch
 from uuid import uuid4
 
 import pytest
 
 from src.config import config
+from src.core.errors import LLMUnavailableError
 from src.database.repositories.job_repository import ClaimedJob
 from src.jobs import runner
 from src.jobs.errors import JobClaimLostError
@@ -68,6 +69,50 @@ async def test_schedule_coroutine_job_persists_versioned_execution_payload_in_ca
     assert execution_payload["args"] == ["hello"]
     assert execution_payload["sessionResultKey"] == "testOutput"
     repo.update_job_progress.assert_awaited_once_with(job_id, stage="queue", message="Queued")
+
+
+@pytest.mark.asyncio
+async def test_schedule_coroutine_job_records_initial_errors_on_the_new_job_in_caller_transaction():
+    job_id = uuid4()
+    repo = MagicMock()
+    repo.create_job = AsyncMock(return_value=job_id)
+    repo.update_job_progress = AsyncMock()
+    repo.append_job_error = AsyncMock()
+    db = MagicMock()
+
+    with patch("src.jobs.runner.JobRepository", return_value=repo) as repository:
+        await schedule_coroutine_job(
+            db=db,
+            job_type=JobType.DIGESTER_AUTH,
+            input_payload={"skipCache": True},
+            worker=durable_test_worker,
+            worker_args=("hello",),
+            session_id=uuid4(),
+            initial_errors=["first", "second"],
+        )
+
+    repository.assert_called_once_with(db)
+    assert repo.append_job_error.await_args_list == [call(job_id, "first"), call(job_id, "second")]
+
+
+@pytest.mark.asyncio
+async def test_schedule_coroutine_job_without_initial_errors_records_none():
+    repo = MagicMock()
+    repo.create_job = AsyncMock(return_value=uuid4())
+    repo.update_job_progress = AsyncMock()
+    repo.append_job_error = AsyncMock()
+
+    with patch("src.jobs.runner.JobRepository", return_value=repo):
+        await schedule_coroutine_job(
+            db=MagicMock(),
+            job_type=JobType.DIGESTER_AUTH,
+            input_payload={"skipCache": True},
+            worker=durable_test_worker,
+            worker_args=("hello",),
+            session_id=uuid4(),
+        )
+
+    repo.append_job_error.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -372,11 +417,12 @@ async def test_cache_reuse_follows_the_declared_policy_and_skip_cache(job_type, 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("error", "expect_traceback"),
+    ("error", "expect_traceback", "keeps_message"),
     [
-        (InvalidDocumentationContentError("Uploaded PDF broken.pdf does not contain extractable text."), False),
-        (UnsupportedDocumentationFormatError("application/zip", "archive.zip"), False),
-        (ValueError("unexpected parser state"), True),
+        (InvalidDocumentationContentError("Uploaded PDF broken.pdf does not contain extractable text."), False, True),
+        (UnsupportedDocumentationFormatError("application/zip", "archive.zip"), False, True),
+        (LLMUnavailableError("extracting object classes"), True, True),
+        (ValueError("unexpected parser state"), True, False),
     ],
 )
 async def test_job_failure_logs_a_traceback_only_for_unexpected_errors(
@@ -384,8 +430,13 @@ async def test_job_failure_logs_a_traceback_only_for_unexpected_errors(
     caplog: pytest.LogCaptureFixture,
     error: Exception,
     expect_traceback: bool,
+    keeps_message: bool,
 ):
-    """A rejected upload is the caller's to fix; a plain ValueError is never assumed to be."""
+    """A rejected upload is the caller's to fix; a plain ValueError is never assumed to be.
+
+    Domain errors keep their message on the job, because it was written for the user. The
+    text of any other exception stays in the log: the job only says that it failed internally.
+    """
     claimed = _claimed(JobType.DOCUMENTATION_PROCESS_UPLOAD.value, {})
 
     async def fail(claimed_job: ClaimedJob) -> None:
@@ -403,7 +454,8 @@ async def test_job_failure_logs_a_traceback_only_for_unexpected_errors(
     ):
         await runner.execute_claimed_job(claimed)
 
-    set_failed.assert_awaited_once_with(claimed.job_id, error=str(error))
+    expected_error = str(error) if keeps_message else runner.UNEXPECTED_JOB_FAILURE_MESSAGE
+    set_failed.assert_awaited_once_with(claimed.job_id, error=expected_error)
     failures = [record for record in caplog.records if "Job failed" in record.getMessage()]
     assert len(failures) == 1
     assert (failures[0].exc_info is not None) is expect_traceback
