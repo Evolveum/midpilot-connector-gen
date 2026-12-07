@@ -134,14 +134,27 @@ async def test_extract_info_metadata_success(mock_llm, mock_digester_update_job_
 
 
 @pytest.mark.asyncio
-async def test_extract_info_metadata_scim_cloud_adds_scim(mock_llm, mock_digester_update_job_progress):
-    """scim.cloud confirming SCIM unions it into the detected apiType alongside doc findings."""
+@pytest.mark.parametrize("confirming_signal", ["scim_cloud", "knowledge", "web_search"])
+async def test_extract_info_metadata_one_signal_adds_scim(
+    confirming_signal, mock_llm, mock_digester_update_job_progress
+):
+    """Each documentation-free signal alone unions SCIM into the apiType found in the documents."""
     doc_uuid = uuid4()
     fake_doc_items = [{"uuid": str(doc_uuid), "content": "Acme REST API"}]
 
     info_results = [([InfoMetadataExtraction(name="Acme")], True, doc_uuid)]
     api_type_results = [([ApiTypeResponse(api_type=[ApiType.REST])], True, doc_uuid)]
 
+    def signal(name: str) -> ApiTypeSignalResult:
+        if name == confirming_signal:
+            return ApiTypeSignalResult(supports_scim=True, api_type=[ApiType.SCIM])
+        return ApiTypeSignalResult(supports_scim=False)
+
+    scim_cloud = (
+        ScimCloudMatch(matched=True, application_name="Acme", project_name="Acme", scim_versions=["2.0"])
+        if confirming_signal == "scim_cloud"
+        else ScimCloudMatch(matched=False)
+    )
     with (
         patch(
             "src.modules.digester.extractors.info.run_doc_extractors_concurrently", new_callable=AsyncMock
@@ -149,91 +162,17 @@ async def test_extract_info_metadata_scim_cloud_adds_scim(mock_llm, mock_digeste
         patch(
             "src.modules.digester.extractors.info.lookup_scim_support",
             new_callable=AsyncMock,
-            return_value=ScimCloudMatch(
-                matched=True, application_name="Acme", project_name="Acme", scim_versions=["2.0"]
-            ),
+            return_value=scim_cloud,
         ),
         patch(
             "src.modules.digester.extractors.info.lookup_api_type_knowledge",
             new_callable=AsyncMock,
-            return_value=ApiTypeSignalResult(supports_scim=False),
+            return_value=signal("knowledge"),
         ),
         patch(
             "src.modules.digester.extractors.info.lookup_api_type_web_search",
             new_callable=AsyncMock,
-            return_value=ApiTypeSignalResult(supports_scim=False),
-        ),
-    ):
-        mock_parallel.side_effect = [info_results, api_type_results]
-
-        result = await extract_info_metadata(fake_doc_items, "Acme", uuid4())
-
-        assert result["result"]["infoMetadata"]["apiType"] == [ApiType.REST.value, ApiType.SCIM.value]
-
-
-@pytest.mark.asyncio
-async def test_extract_info_metadata_knowledge_adds_scim(mock_llm, mock_digester_update_job_progress):
-    """The documentation-free LLM knowledge signal unions SCIM even when scim.cloud does not match."""
-    doc_uuid = uuid4()
-    fake_doc_items = [{"uuid": str(doc_uuid), "content": "Acme REST API"}]
-
-    info_results = [([InfoMetadataExtraction(name="Acme")], True, doc_uuid)]
-    api_type_results = [([ApiTypeResponse(api_type=[ApiType.REST])], True, doc_uuid)]
-
-    with (
-        patch(
-            "src.modules.digester.extractors.info.run_doc_extractors_concurrently", new_callable=AsyncMock
-        ) as mock_parallel,
-        patch(
-            "src.modules.digester.extractors.info.lookup_scim_support",
-            new_callable=AsyncMock,
-            return_value=ScimCloudMatch(matched=False),
-        ),
-        patch(
-            "src.modules.digester.extractors.info.lookup_api_type_knowledge",
-            new_callable=AsyncMock,
-            return_value=ApiTypeSignalResult(supports_scim=True, api_type=[ApiType.SCIM]),
-        ),
-        patch(
-            "src.modules.digester.extractors.info.lookup_api_type_web_search",
-            new_callable=AsyncMock,
-            return_value=ApiTypeSignalResult(supports_scim=False),
-        ),
-    ):
-        mock_parallel.side_effect = [info_results, api_type_results]
-
-        result = await extract_info_metadata(fake_doc_items, "Acme", uuid4())
-
-        assert result["result"]["infoMetadata"]["apiType"] == [ApiType.REST.value, ApiType.SCIM.value]
-
-
-@pytest.mark.asyncio
-async def test_extract_info_metadata_web_search_adds_scim(mock_llm, mock_digester_update_job_progress):
-    """The web-search signal unions SCIM even when scim.cloud and knowledge do not match."""
-    doc_uuid = uuid4()
-    fake_doc_items = [{"uuid": str(doc_uuid), "content": "Acme REST API"}]
-
-    info_results = [([InfoMetadataExtraction(name="Acme")], True, doc_uuid)]
-    api_type_results = [([ApiTypeResponse(api_type=[ApiType.REST])], True, doc_uuid)]
-
-    with (
-        patch(
-            "src.modules.digester.extractors.info.run_doc_extractors_concurrently", new_callable=AsyncMock
-        ) as mock_parallel,
-        patch(
-            "src.modules.digester.extractors.info.lookup_scim_support",
-            new_callable=AsyncMock,
-            return_value=ScimCloudMatch(matched=False),
-        ),
-        patch(
-            "src.modules.digester.extractors.info.lookup_api_type_knowledge",
-            new_callable=AsyncMock,
-            return_value=ApiTypeSignalResult(supports_scim=False),
-        ),
-        patch(
-            "src.modules.digester.extractors.info.lookup_api_type_web_search",
-            new_callable=AsyncMock,
-            return_value=ApiTypeSignalResult(supports_scim=True, api_type=[ApiType.SCIM]),
+            return_value=signal("web_search"),
         ),
     ):
         mock_parallel.side_effect = [info_results, api_type_results]
@@ -647,19 +586,27 @@ def test_extraction_not_empty_with_only_name():
 
 
 # ==================== SCIM AVAILABILITY ====================
-def test_info_metadata_serializes_scim_availability_for_scim():
-    metadata = InfoMetadata(
-        api_type=[ApiType.SCIM],
-        scim_availability=ScimAvailabilityInfo(
-            status=ProtocolAvailability.PAID, required_plan="Enterprise", sources=[DetectionSource.WEB_SEARCH]
-        ),
-    )
-    dumped = metadata.model_dump(by_alias=True)
 
-    assert dumped["scimAvailability"]["status"] == ProtocolAvailability.PAID.value
-    assert dumped["scimAvailability"]["requiredPlan"] == "Enterprise"
-    assert dumped["scimAvailability"]["sources"] == ["web_search"]
-    assert dumped["scimAvailability"]["confidence"] == 1.0
+_AVAILABILITY_BLOCKS = {
+    ApiType.REST: ("rest_availability", "restAvailability", RestAvailabilityInfo),
+    ApiType.SCIM: ("scim_availability", "scimAvailability", ScimAvailabilityInfo),
+}
+
+
+@pytest.mark.parametrize("protocol", [ApiType.REST, ApiType.SCIM])
+def test_info_metadata_serializes_availability(protocol):
+    field, alias, model = _AVAILABILITY_BLOCKS[protocol]
+    availability = model(
+        status=ProtocolAvailability.PAID,
+        required_plan="Enterprise",
+        sources=[DetectionSource.DOCUMENTATION, DetectionSource.WEB_SEARCH],
+    )
+    dumped = InfoMetadata(api_type=[protocol], **{field: availability}).model_dump(by_alias=True)
+
+    assert dumped[alias]["status"] == ProtocolAvailability.PAID.value
+    assert dumped[alias]["requiredPlan"] == "Enterprise"
+    assert dumped[alias]["sources"] == ["documentation", "web_search"]
+    assert dumped[alias]["confidence"] == 1.0
 
 
 def test_info_metadata_keeps_all_availability_blocks_when_not_scim():
@@ -683,82 +630,32 @@ def test_info_metadata_keeps_all_availability_blocks_when_not_scim():
     assert "databaseName" not in dumped
 
 
-def test_info_metadata_serializes_rest_availability_for_rest():
-    metadata = InfoMetadata(
-        api_type=[ApiType.REST],
-        rest_availability=RestAvailabilityInfo(
-            status=ProtocolAvailability.PAID,
-            required_plan="Enterprise",
-            sources=[DetectionSource.DOCUMENTATION, DetectionSource.WEB_SEARCH],
-        ),
-    )
-    dumped = metadata.model_dump(by_alias=True)
-
-    assert dumped["restAvailability"]["status"] == ProtocolAvailability.PAID.value
-    assert dumped["restAvailability"]["requiredPlan"] == "Enterprise"
-    assert dumped["restAvailability"]["sources"] == ["documentation", "web_search"]
-    assert dumped["restAvailability"]["confidence"] == 1.0
-
-
-def test_merge_info_metadata_includes_rest_availability_for_rest():
+@pytest.mark.parametrize("protocol", [ApiType.REST, ApiType.SCIM])
+@pytest.mark.parametrize("detected", [True, False], ids=["detected", "not-detected"])
+def test_merge_info_metadata_keeps_availability_only_for_a_detected_protocol(protocol, detected):
+    # An availability advisory must not leak into a result where its protocol was not
+    # detected; the block then stays present but empty.
+    field, alias, model = _AVAILABILITY_BLOCKS[protocol]
+    other_protocol = ApiType.SCIM if protocol is ApiType.REST else ApiType.REST
     merged = merge_info_metadata(
         [InfoMetadataExtraction(name="Acme")],
         total_items=1,
-        api_types=[ApiType.REST],
-        rest_availability=RestAvailabilityInfo(
-            status=ProtocolAvailability.PAID,
-            required_plan="Enterprise",
-            sources=[DetectionSource.WEB_SEARCH],
-        ),
+        api_types=[protocol if detected else other_protocol],
+        **{
+            field: model(
+                status=ProtocolAvailability.PAID, required_plan="Enterprise", sources=[DetectionSource.WEB_SEARCH]
+            )
+        },
     )
 
-    availability = merged["infoMetadata"]["restAvailability"]
-    assert availability["status"] == ProtocolAvailability.PAID.value
-    assert availability["requiredPlan"] == "Enterprise"
-    assert availability["sources"] == ["web_search"]
-
-
-def test_merge_info_metadata_empties_rest_availability_without_rest():
-    # The REST advisory must not leak into a result where REST was not detected.
-    merged = merge_info_metadata(
-        [InfoMetadataExtraction(name="Acme")],
-        total_items=1,
-        api_types=[ApiType.SCIM],
-        rest_availability=RestAvailabilityInfo(status=ProtocolAvailability.PAID),
+    availability = merged["infoMetadata"][alias]
+    expected = (
+        (ProtocolAvailability.PAID.value, "Enterprise", ["web_search"])
+        if detected
+        else (ProtocolAvailability.UNKNOWN.value, "", [])
     )
-
-    rest = merged["infoMetadata"]["restAvailability"]
-    assert rest["status"] == ProtocolAvailability.UNKNOWN.value
-    assert rest["baseApiEndpoint"] == []
-
-
-def test_merge_info_metadata_includes_scim_availability_for_scim():
-    merged = merge_info_metadata(
-        [InfoMetadataExtraction(name="Acme")],
-        total_items=1,
-        api_types=[ApiType.SCIM],
-        scim_availability=ScimAvailabilityInfo(
-            status=ProtocolAvailability.PAID, required_plan="Enterprise", sources=[DetectionSource.SCIM_CLOUD]
-        ),
-    )
-
-    availability = merged["infoMetadata"]["scimAvailability"]
-    assert availability["status"] == ProtocolAvailability.PAID.value
-    assert availability["sources"] == ["scim_cloud"]
-
-
-def test_merge_info_metadata_empties_scim_availability_without_scim():
-    # The SCIM advisory must not leak into a non-SCIM result; the block stays present but empty.
-    merged = merge_info_metadata(
-        [InfoMetadataExtraction(name="Acme")],
-        total_items=1,
-        api_types=[ApiType.REST],
-        scim_availability=ScimAvailabilityInfo(status=ProtocolAvailability.PAID),
-    )
-
-    scim = merged["infoMetadata"]["scimAvailability"]
-    assert scim["status"] == ProtocolAvailability.UNKNOWN.value
-    assert scim["baseApiEndpoint"] == []
+    assert (availability["status"], availability["requiredPlan"], availability["sources"]) == expected
+    assert availability["baseApiEndpoint"] == []
 
 
 def test_merge_info_metadata_keeps_signal_scim_without_documents():

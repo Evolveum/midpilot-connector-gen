@@ -10,8 +10,8 @@ the process pool. Each test gets its own PostgreSQL schema on the server of
 
 The LLM is a local OpenAI-compatible HTTP server. Each test gives it canned replies in
 ``fake_llm.replies``. A key is the production response model, whose format instructions are
-in the prompt, or a text that appears only in one kind of prompt. A prompt that matches no
-key, or more than one, gets HTTP 400 and the test fails with the start of that prompt. A
+in the prompt, or a text that appears only in one kind of prompt. A reply is a model, a text,
+or a function that builds the text from the prompt. A prompt that matches no key, or more than one, gets HTTP 400 and the test fails with the start of that prompt. A
 test ends by checking that every canned reply was used.
 
 The scim.cloud registry and the web search are external services that are not faked, so
@@ -24,7 +24,7 @@ import json
 import os
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from uuid import uuid4
@@ -48,6 +48,9 @@ _OUTPUT_SCHEMA_MARKER = "Here is the output schema:"
 
 ReplyKey = str | type[BaseModel]
 """A text in the prompt, or the response model whose format instructions are in the prompt."""
+
+Reply = str | BaseModel | Callable[[str], str]
+"""A fixed reply, or a function that builds the reply text from the prompt."""
 
 
 def _prompt_excerpt(prompt: str) -> str:
@@ -74,7 +77,7 @@ class FakeLlm:
     """OpenAI-compatible ``/v1/chat/completions`` endpoint that answers with canned replies."""
 
     def __init__(self) -> None:
-        self.replies: dict[ReplyKey, str | BaseModel] = {}
+        self.replies: dict[ReplyKey, Reply] = {}
         self.used: set[ReplyKey] = set()
         self.unanswered: list[str] = []
         self.calls = 0
@@ -119,6 +122,8 @@ class FakeLlm:
             reply = self.replies[matches[0]]
         if isinstance(reply, BaseModel):
             return reply.model_dump_json(by_alias=True)
+        if callable(reply):
+            return reply(prompt)
         return reply
 
 
@@ -197,9 +202,14 @@ class ApplicationClient:
         self._wait(lambda: self._listed_job(session_id, job_id), f"documentation upload {filename}")
 
     def run_job(self, path: str, *, json_body: Any = None) -> Any:
-        """Start a job with POST on ``path``, wait for it and return its result."""
+        """Start a job with POST on ``path``, wait for it and return its result.
+
+        A status request without ``jobId`` must then return the same job, read through the
+        job pointer stored in the session.
+        """
         job_id = self._start_job(path, json_body)
         status = self._wait(lambda: self._job_status(path, job_id), path)
+        assert self._job_status(path, None) == status
         return status.get("result")
 
     def run_failing_job(self, path: str) -> list[str]:
@@ -214,8 +224,9 @@ class ApplicationClient:
         assert response.status_code == 200, response.text
         return response.json()["jobId"]
 
-    def _job_status(self, path: str, job_id: str) -> dict[str, Any]:
-        response = self.client.get(f"{self.base}{path}", params={"jobId": job_id})
+    def _job_status(self, path: str, job_id: str | None) -> dict[str, Any]:
+        params = {"jobId": job_id} if job_id else None
+        response = self.client.get(f"{self.base}{path}", params=params)
         assert response.status_code == 200, response.text
         return response.json()
 

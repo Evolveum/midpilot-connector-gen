@@ -4,12 +4,13 @@
 
 """REST connector workflow through the whole application, with a fake LLM.
 
-midPoint uploads an OpenAPI document, then the digester extracts metadata, object classes,
-attributes and endpoints, codegen writes the search script, and /fix repairs it from a midPoint
-error.
+midPoint uploads an OpenAPI document, then the digester extracts metadata, authentication, object
+classes, attributes and endpoints, codegen writes the authorization and search scripts, and /fix
+repairs the search script from a midPoint error.
 """
 
 import json
+import re
 from typing import Any
 
 from src.documents.processing.schema import LlmChunkOutput
@@ -23,7 +24,8 @@ from src.modules.digester.schemas.attributes import (
     AttributeTypeFormatBuildResponse,
     DiscoveryAttribute,
 )
-from src.modules.digester.schemas.common import DocSequenceMarker
+from src.modules.digester.schemas.auth import AuthBuildResponse, AuthDedupResponse, AuthResponse, DiscoveryAuth
+from src.modules.digester.schemas.common import DocSequenceItem, DocSequenceMarker
 from src.modules.digester.schemas.endpoints import (
     EndpointParamInfo,
     ExtractedEndpointInfo,
@@ -60,6 +62,15 @@ FIXED_SEARCH_CODE = """objectClass("User") {
     }
 }"""
 
+AUTHORIZATION_CODE = """authorization {
+    rest {
+        bearer {
+        }
+    }
+}"""
+
+BEARER_DESCRIPTION = "Bearer token from the HR admin console."
+
 USER_ATTRIBUTES = {
     "id": "Unique user identifier.",
     "userName": "Login name.",
@@ -94,14 +105,18 @@ OPENAPI = {
             }
         },
     },
-    "components": {"schemas": {"User": USER_SCHEMA}},
+    "security": [{"bearerAuth": []}],
+    "components": {
+        "schemas": {"User": USER_SCHEMA},
+        "securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer", "description": BEARER_DESCRIPTION}},
+    },
 }
 
 DIGESTER_REPLIES = {
     "Analyze one documentation chunk": LlmChunkOutput(
         summary="OpenAPI specification of the Example HR API with user endpoints.",
         num_endpoints=2,
-        tags=["REST", "User"],
+        tags=["REST", "User", "authentication"],
         category="spec_json",
         num_defined_object_classes=1,
     ),
@@ -115,6 +130,23 @@ DIGESTER_REPLIES = {
         )
     ),
     ApiTypeResponse: ApiTypeResponse(api_type=[ApiType.REST]),
+    AuthResponse[DiscoveryAuth]: AuthResponse[DiscoveryAuth](
+        auth=[
+            DiscoveryAuth(
+                name="bearerAuth",
+                type="bearer",
+                relevant_sequences=[
+                    DocSequenceItem(
+                        chunk_id="replaced by the digester",
+                        start_sequence='"bearerAuth": {',
+                        end_sequence=f'"{BEARER_DESCRIPTION}"',
+                    )
+                ],
+            )
+        ]
+    ),
+    AuthDedupResponse: AuthDedupResponse(duplicates=[], to_be_deleted=[]),
+    AuthBuildResponse: AuthBuildResponse(name="bearerAuth", type="bearer", quirks=BEARER_DESCRIPTION),
     ObjectClassesExtendedResponse: ObjectClassesExtendedResponse(
         object_classes=[ExtendedObjectClass(name="User", description="A person who can log in to the HR system.")]
     ),
@@ -150,10 +182,19 @@ DIGESTER_REPLIES = {
     ),
 }
 
+
+def _cleaned_groovy(prompt: str) -> str:
+    """Reply to the cleanup prompt with the script it was given, unchanged."""
+    match = re.search(r"<groovy_code>\n(.*)\n</groovy_code>", prompt, re.DOTALL)
+    assert match, "the cleanup prompt has no <groovy_code> block"
+    return match.group(1)
+
+
 LLM_REPLIES = {
     **DIGESTER_REPLIES,
+    "Generate the requested authorization artifact": AUTHORIZATION_CODE,
     "Generate the requested search artifact": SEARCH_CODE,
-    "You are a Groovy cleanup assistant": SEARCH_CODE,
+    "You are a Groovy cleanup assistant": _cleaned_groovy,
     ConnectorFixLLMResponse: ConnectorFixLLMResponse(
         fixed_scripts=[
             ConnectorFixScriptUpdate(
@@ -171,6 +212,7 @@ def _digest_documentation(application) -> tuple[str, dict[str, Any]]:
     base = f"/digester/{session_id}"
     return session_id, {
         "metadata": application.run_job(f"{base}/metadata")["infoMetadata"],
+        "auth": application.run_job(f"{base}/auth")["auth"],
         "objectClasses": application.run_job(f"{base}/classes")["objectClasses"],
         "attributes": application.run_job(f"{base}/classes/User/attributes")["attributes"],
         "endpoints": application.run_job(f"{base}/classes/User/endpoints")["endpoints"],
@@ -183,7 +225,7 @@ def _without_documentation_references(value: Any) -> Any:
         return {
             key: _without_documentation_references(item)
             for key, item in value.items()
-            if key not in ("relevantDocumentations", "relevant_sequences")
+            if key not in ("relevantDocumentations", "relevantSequences", "relevant_sequences")
         }
     if isinstance(value, list):
         return [_without_documentation_references(item) for item in value]
@@ -199,12 +241,21 @@ def test_rest_connector_workflow(application) -> None:
     assert metadata["restAvailability"]["baseApiEndpoint"] == [
         {"uri": "https://hr.example.com/api/v1/", "type": "constant"}
     ]
+    assert [(item["name"], item["type"], item["quirks"]) for item in results["auth"]] == [
+        ("bearerAuth", "bearer", BEARER_DESCRIPTION)
+    ]
     assert [(item["name"], item["confidence"]) for item in results["objectClasses"]] == [("User", "high")]
     assert sorted(results["attributes"]) == ["email", "id", "userName"]
     assert results["attributes"]["userName"]["description"] == "Login name."
     assert [(item["method"], item["path"], item["suggestedUse"]) for item in results["endpoints"]] == [
         ("GET", "/users", ["getAll"])
     ]
+
+    authorization = application.run_job(
+        f"/codegen/{session_id}/authorization",
+        json_body={"preferredAuthorizations": [{"name": "bearerAuth", "type": "bearer"}]},
+    )
+    assert authorization == {"code": AUTHORIZATION_CODE, "format": "GROOVY"}
 
     search = application.run_job(f"/codegen/{session_id}/classes/User/search/all")
     assert search == {"code": SEARCH_CODE, "format": "GROOVY"}
