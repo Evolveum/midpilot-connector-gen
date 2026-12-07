@@ -2,6 +2,7 @@
 #
 # Licensed under the EUPL-1.2 or later.
 import asyncio
+import json
 import logging
 import ssl
 from functools import lru_cache
@@ -15,7 +16,7 @@ from langchain_core.prompts import BasePromptTemplate, ChatPromptTemplate
 from langchain_core.runnables import Runnable, RunnableLambda, RunnableParallel
 from langchain_openai import ChatOpenAI
 from openai import APIConnectionError, APITimeoutError
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from src.config import ReasoningEffort, config
 from src.core.errors import LLMUnavailableError
@@ -27,6 +28,9 @@ T = TypeVar("T")
 
 # HTTP status codes that indicate a transient, retryable LLM provider failure.
 TRANSIENT_LLM_STATUS_CODES: Final[frozenset[int]] = frozenset({408, 409, 429, 500, 502, 503, 504})
+
+# Validation errors named by describe_parse_failure; the rest are only counted.
+_MAX_DESCRIBED_VALIDATION_ERRORS: Final[int] = 5
 
 # Substrings (lowercased) in error messages that indicate a transient failure.
 _TRANSIENT_LLM_MESSAGE_MARKERS: Final[tuple[str, ...]] = (
@@ -224,7 +228,14 @@ def make_basic_chain(prompt: BasePromptTemplate, llm: ChatOpenAI, parser: BaseOu
                     # Preserve the normal parser-retry path for outputs that have
                     # additional syntax or schema validation errors.
                     pass
-        return await retry_parser.aparse_with_prompt(completion, param["prompt_value"])
+        try:
+            return await retry_parser.aparse_with_prompt(completion, param["prompt_value"])
+        except OutputParserException as exc:
+            # The parser's message quotes the whole model output, which is derived from
+            # uploaded documentation and midPoint errors. Logs and tracebacks get the reason only.
+            raise OutputParserException(
+                f"The model output could not be parsed after a retry: {describe_parse_failure(exc)}"
+            ) from None
 
     completion_chain = prompt | llm
     retry_parser = RetryWithErrorOutputParser.from_llm(parser=parser, llm=llm)
@@ -232,6 +243,26 @@ def make_basic_chain(prompt: BasePromptTemplate, llm: ChatOpenAI, parser: BaseOu
     chain = RunnableParallel(completion=completion_chain, prompt_value=prompt) | RunnableLambda(parse_with_retry)
 
     return chain
+
+
+def describe_parse_failure(exc: BaseException) -> str:
+    """Say why model output did not parse, without quoting the output.
+
+    Parser exceptions quote the whole output and pydantic errors the rejected values,
+    so only the error positions and types are given: field paths for a validation
+    error, line and column for invalid JSON, otherwise the exception type.
+    """
+    cause = exc.__cause__ if isinstance(exc, OutputParserException) and exc.__cause__ is not None else exc
+    if isinstance(cause, ValidationError):
+        errors = cause.errors(include_url=False, include_context=False, include_input=False)
+        described = ", ".join(
+            f"{'.'.join(str(part) for part in error['loc']) or '<root>'} ({error['type']})"
+            for error in errors[:_MAX_DESCRIBED_VALIDATION_ERRORS]
+        )
+        return f"{len(errors)} validation error(s): {described}"
+    if isinstance(cause, json.JSONDecodeError):
+        return f"invalid JSON at line {cause.lineno}, column {cause.colno}"
+    return type(cause).__name__
 
 
 def _repair_invalid_json_apostrophe_escapes(value: str) -> str:

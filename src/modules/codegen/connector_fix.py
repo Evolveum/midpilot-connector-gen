@@ -180,7 +180,8 @@ async def fix_connector_code(
                     stage=JobStage.generating,
                     message="Retrying the fix with the requested application documentation",
                 )
-                logger.info("[Codegen:Fix] Escalating to session documentation: %s", documentation_query)
+                logger.info("[Codegen:Fix] Escalating to session documentation")
+                logger.debug("[Codegen:Fix] Documentation query: %s", documentation_query)
                 try:
                     second = await run_pass(
                         documentation_query=documentation_query,

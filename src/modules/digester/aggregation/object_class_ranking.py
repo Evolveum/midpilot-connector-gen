@@ -311,7 +311,7 @@ async def _deduplicate_and_sort_object_classes(
             {},
             run_name="Digester:ObjectClasses:SQL:Confidence" if sql_compact else "Digester:ObjectClasses:Confidence",
         )
-        logger.info("[Digester:ObjectClasses] Confidence LLM raw: %r", (confidence_result or ""))
+        logger.debug("[Digester:ObjectClasses] Confidence LLM raw: %r", (confidence_result or ""))
 
         if confidence_result and confidence_result.objectClasses:
             for confidence_info in confidence_result.objectClasses:

@@ -5,6 +5,7 @@
 from unittest.mock import Mock, patch
 
 import pytest
+from langchain_core.exceptions import OutputParserException
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.prompts import ChatPromptTemplate
@@ -101,3 +102,32 @@ async def test_structured_chain_recovers_invalid_escaped_apostrophes_without_llm
     result = await chain.ainvoke({})
 
     assert result == _Response(value="Slack field 'Username' maps to userName")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("completion", "reason"),
+    [
+        ('{"count": "jane.doe@example.com"}', "1 validation error(s): count (int_parsing)"),
+        ("Contact jane.doe@example.com", "invalid JSON at line 1, column 1"),
+    ],
+    ids=["validation", "json"],
+)
+async def test_structured_chain_parse_failure_does_not_quote_the_model_output(completion: str, reason: str) -> None:
+    """Parser errors end up in logged tracebacks, so they name the reason without the output."""
+
+    class _Response(BaseModel):
+        count: int
+
+    llm = FakeListChatModel(responses=[completion])
+    parser: PydanticOutputParser[_Response] = PydanticOutputParser(pydantic_object=_Response)
+    prompt = ChatPromptTemplate.from_messages([("user", "Return JSON")])
+    chain = make_basic_chain(prompt, llm, parser)  # type: ignore[arg-type]
+
+    with pytest.raises(OutputParserException) as raised:
+        await chain.ainvoke({})
+
+    assert f"The model output could not be parsed after a retry: {reason}" in str(raised.value)
+    assert "jane.doe" not in str(raised.value)
+    assert raised.value.__cause__ is None
+    assert raised.value.__suppress_context__
