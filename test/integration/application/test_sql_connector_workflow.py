@@ -10,6 +10,7 @@ attributes, codegen writes the search script, and /fix repairs it from a midPoin
 
 import json
 
+from src.config import config
 from src.modules.codegen.schema import ConnectorFixLLMResponse, ConnectorFixScriptUpdate
 from src.modules.digester.enums import ConfidenceLevel
 from src.modules.digester.schemas.metadata import ApiTypeResponse, InfoExtractionResponse, InfoMetadataExtraction
@@ -114,3 +115,15 @@ def test_sql_connector_workflow(application) -> None:
     assert [change["operationKey"] for change in fix["changedOperations"]] == ["userSearchAll"]
     assert fix["rejectedScripts"] == []
     assert application.fake_llm.unused_replies() == []
+
+
+def test_llm_outage_fails_the_job_with_a_visible_error(application, monkeypatch) -> None:
+    monkeypatch.setattr(config.llm, "transient_retry_base_delay_seconds", 0)
+    monkeypatch.setattr(config.digester, "chunk_llm_retry_base_delay_seconds", 0)
+    session_id = application.create_session()
+    application.upload_documentation(session_id, "conndev_users.json", _users_table_export(), "application/json")
+
+    application.fake_llm.unavailable = True
+    errors = application.run_failing_job(f"/digester/{session_id}/metadata")
+    assert len(errors) == 1
+    assert "language model service is currently unreachable" in errors[0]

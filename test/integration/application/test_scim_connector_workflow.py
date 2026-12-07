@@ -5,11 +5,12 @@
 """SCIM connector workflow through the whole application, with a fake LLM.
 
 midPoint uploads a SCIM resource export, then the digester extracts metadata, object classes
-and attributes, and codegen writes the search script.
+and attributes, codegen writes the search script, and /fix repairs it from a midPoint error.
 """
 
 import json
 
+from src.modules.codegen.schema import ConnectorFixLLMResponse, ConnectorFixScriptUpdate
 from src.modules.digester.enums import ConfidenceLevel
 from src.modules.digester.schemas.metadata import ApiTypeResponse, InfoExtractionResponse, InfoMetadataExtraction
 from src.modules.digester.schemas.object_classes import ObjectClassesConfidenceResponse, ObjectClassWithConfidence
@@ -19,6 +20,15 @@ SEARCH_CODE = """objectClass("User") {
     search {
         endpoint("Users") {
             singleResult false
+        }
+    }
+}"""
+
+FIXED_SEARCH_CODE = """objectClass("User") {
+    search {
+        endpoint("Users") {
+            singleResult false
+            emptyFilterSupported true
         }
     }
 }"""
@@ -44,6 +54,13 @@ LLM_REPLIES = {
     ),
     "Generate the requested search artifact": SEARCH_CODE,
     "You are a Groovy cleanup assistant": SEARCH_CODE,
+    ConnectorFixLLMResponse: ConnectorFixLLMResponse(
+        fixed_scripts=[
+            ConnectorFixScriptUpdate(
+                operation_key="userSearchAll", code=FIXED_SEARCH_CODE, reason="Search without a filter is supported."
+            )
+        ]
+    ),
 }
 
 
@@ -79,4 +96,11 @@ def test_scim_connector_workflow(application) -> None:
 
     search = application.run_job(f"/codegen/{session_id}/classes/User/search/all")
     assert search == {"code": SEARCH_CODE, "format": "GROOVY"}
+
+    fix = application.run_job(
+        f"/codegen/{session_id}/classes/User/fix",
+        json_body={"midpointErrors": ["Search without a filter is not supported"]},
+    )
+    assert [script["code"] for script in fix["scripts"]] == [FIXED_SEARCH_CODE]
+    assert fix["rejectedScripts"] == []
     assert application.fake_llm.unused_replies() == []

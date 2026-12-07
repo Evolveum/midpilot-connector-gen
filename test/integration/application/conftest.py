@@ -77,6 +77,9 @@ class FakeLlm:
         self.replies: dict[ReplyKey, str | BaseModel] = {}
         self.used: set[ReplyKey] = set()
         self.unanswered: list[str] = []
+        self.calls = 0
+        self.unavailable = False
+        """When true, every call gets HTTP 503, as from an LLM provider outage."""
         self._lock = threading.Lock()
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), _handler_for(self))
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
@@ -98,6 +101,8 @@ class FakeLlm:
             self.replies = {}
             self.used = set()
             self.unanswered = []
+            self.calls = 0
+            self.unavailable = False
 
     def unused_replies(self) -> list[ReplyKey]:
         with self._lock:
@@ -105,6 +110,7 @@ class FakeLlm:
 
     def answer(self, prompt: str) -> str | None:
         with self._lock:
+            self.calls += 1
             matches = [key for key in self.replies if _key_in_prompt(key, prompt)]
             if len(matches) != 1:
                 self.unanswered.append(f"matching keys {matches}:\n{_prompt_excerpt(prompt)}")
@@ -129,6 +135,9 @@ def _handler_for(fake: FakeLlm) -> type[BaseHTTPRequestHandler]:
             length = int(self.headers.get("Content-Length", "0"))
             request = json.loads(self.rfile.read(length) or b"{}")
             prompt = "\n\n".join(_message_text(message) for message in request.get("messages", []))
+            if fake.unavailable:
+                self._send(503, {"error": {"message": "Service unavailable", "type": "server_error"}})
+                return
             reply = fake.answer(prompt)
             if reply is None:
                 self._send(400, {"error": {"message": "No canned reply for this prompt", "type": "invalid_request"}})
@@ -189,11 +198,21 @@ class ApplicationClient:
 
     def run_job(self, path: str, *, json_body: Any = None) -> Any:
         """Start a job with POST on ``path``, wait for it and return its result."""
-        response = self.client.post(f"{self.base}{path}", json=json_body)
-        assert response.status_code == 200, response.text
-        job_id = response.json()["jobId"]
+        job_id = self._start_job(path, json_body)
         status = self._wait(lambda: self._job_status(path, job_id), path)
         return status.get("result")
+
+    def run_failing_job(self, path: str) -> list[str]:
+        """Start a job with POST on ``path``, check that it fails and return its errors."""
+        job_id = self._start_job(path, None)
+        status = self._wait_until_ended(lambda: self._job_status(path, job_id))
+        assert status["status"] == "failed", status
+        return status["errors"]
+
+    def _start_job(self, path: str, json_body: Any) -> str:
+        response = self.client.post(f"{self.base}{path}", json=json_body)
+        assert response.status_code == 200, response.text
+        return response.json()["jobId"]
 
     def _job_status(self, path: str, job_id: str) -> dict[str, Any]:
         response = self.client.get(f"{self.base}{path}", params={"jobId": job_id})
@@ -211,17 +230,22 @@ class ApplicationClient:
         Some steps record a failed LLM call or invalid output as a job error and still finish,
         so the status alone does not prove that the step worked.
         """
-        deadline = time.monotonic() + _JOB_TIMEOUT_SECONDS
-        status = read_status()
-        while status["status"] not in ("finished", "failed") and time.monotonic() < deadline:
-            time.sleep(_JOB_POLL_SECONDS)
-            status = read_status()
+        status = self._wait_until_ended(read_status)
         if status["status"] != "finished" or status.get("errors") or self.fake_llm.unanswered:
             unanswered = "\n---\n".join(self.fake_llm.unanswered) or "none"
             pytest.fail(
                 f"Job for {description} ended as {status['status']}: {status.get('errors')}\n"
                 f"Prompts without a canned reply:\n{unanswered}"
             )
+        return status
+
+    @staticmethod
+    def _wait_until_ended(read_status: Any) -> dict[str, Any]:
+        deadline = time.monotonic() + _JOB_TIMEOUT_SECONDS
+        status = read_status()
+        while status["status"] not in ("finished", "failed") and time.monotonic() < deadline:
+            time.sleep(_JOB_POLL_SECONDS)
+            status = read_status()
         return status
 
 
