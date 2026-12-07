@@ -26,7 +26,7 @@ from src.database.repositories.job_repository import ClaimedJob, JobRepository
 from src.database.repositories.session_repository import SessionRepository
 from src.documents.errors import NoDocumentationStoredError
 from src.jobs.payload import build_execution_payload
-from src.jobs.runner import execute_claimed_job, schedule_coroutine_job
+from src.jobs.runner import UNEXPECTED_JOB_FAILURE_MESSAGE, execute_claimed_job, schedule_coroutine_job
 from src.jobs.session_persistence import persist_job_pointer
 from src.shared.enums import JobStage
 from src.shared.job_types import JobType, UnknownJobTypeError
@@ -910,8 +910,12 @@ async def test_a_server_app_error_is_logged_with_its_exception_chain(
 async def test_a_job_of_an_unknown_type_fails_explicitly_before_its_worker_runs(
     postgres_session_factory: SessionFactory,
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """A row left behind by a removed job type gets no implicit policy; it fails on claim."""
+    """A row left behind by a removed job type gets no implicit policy; it fails on claim.
+
+    The cause is an operator concern: the log names it, the job error stays generic.
+    """
     session_id = await _create_session(postgres_session_factory)
     job_id = uuid4()
     async with postgres_session_factory() as db:
@@ -933,13 +937,20 @@ async def test_a_job_of_an_unknown_type_fails_explicitly_before_its_worker_runs(
     assert claim is not None
     monkeypatch.setattr("src.jobs.runner.async_session_maker", postgres_session_factory)
     monkeypatch.setattr("src.jobs.lifecycle.async_session_maker", postgres_session_factory)
-    await execute_claimed_job(claim)
+    with caplog.at_level(logging.ERROR, logger="src.jobs.runner"):
+        await execute_claimed_job(claim)
+
+    records = [record for record in caplog.records if record.name == "src.jobs.runner"]
+    assert len(records) == 1
+    assert records[0].exc_info is not None
+    assert isinstance(records[0].exc_info[1], UnknownJobTypeError)
+    assert "Unknown job type 'codegen.getConnID'" in caplog.text
 
     async with postgres_session_factory() as db:
         job = await JobRepository(db).get_job(job_id)
         assert job is not None
         assert job.status == "failed"
         assert job.result is None
-        assert any("Unknown job type 'codegen.getConnID'" in error for error in job.errors or [])
+        assert job.errors == [UNEXPECTED_JOB_FAILURE_MESSAGE]
         with pytest.raises(UnknownJobTypeError):
             await JobRepository(db).get_job_status(job_id)

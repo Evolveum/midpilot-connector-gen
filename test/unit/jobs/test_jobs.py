@@ -10,6 +10,7 @@ from uuid import uuid4
 import pytest
 
 from src.config import config
+from src.core.errors import LLMUnavailableError
 from src.database.repositories.job_repository import ClaimedJob
 from src.jobs import runner
 from src.jobs.errors import JobClaimLostError
@@ -416,11 +417,12 @@ async def test_cache_reuse_follows_the_declared_policy_and_skip_cache(job_type, 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("error", "expect_traceback"),
+    ("error", "expect_traceback", "keeps_message"),
     [
-        (InvalidDocumentationContentError("Uploaded PDF broken.pdf does not contain extractable text."), False),
-        (UnsupportedDocumentationFormatError("application/zip", "archive.zip"), False),
-        (ValueError("unexpected parser state"), True),
+        (InvalidDocumentationContentError("Uploaded PDF broken.pdf does not contain extractable text."), False, True),
+        (UnsupportedDocumentationFormatError("application/zip", "archive.zip"), False, True),
+        (LLMUnavailableError("extracting object classes"), True, True),
+        (ValueError("unexpected parser state"), True, False),
     ],
 )
 async def test_job_failure_logs_a_traceback_only_for_unexpected_errors(
@@ -428,8 +430,13 @@ async def test_job_failure_logs_a_traceback_only_for_unexpected_errors(
     caplog: pytest.LogCaptureFixture,
     error: Exception,
     expect_traceback: bool,
+    keeps_message: bool,
 ):
-    """A rejected upload is the caller's to fix; a plain ValueError is never assumed to be."""
+    """A rejected upload is the caller's to fix; a plain ValueError is never assumed to be.
+
+    Domain errors keep their message on the job, because it was written for the user. The
+    text of any other exception stays in the log: the job only says that it failed internally.
+    """
     claimed = _claimed(JobType.DOCUMENTATION_PROCESS_UPLOAD.value, {})
 
     async def fail(claimed_job: ClaimedJob) -> None:
@@ -447,7 +454,8 @@ async def test_job_failure_logs_a_traceback_only_for_unexpected_errors(
     ):
         await runner.execute_claimed_job(claimed)
 
-    set_failed.assert_awaited_once_with(claimed.job_id, error=str(error))
+    expected_error = str(error) if keeps_message else runner.UNEXPECTED_JOB_FAILURE_MESSAGE
+    set_failed.assert_awaited_once_with(claimed.job_id, error=expected_error)
     failures = [record for record in caplog.records if "Job failed" in record.getMessage()]
     assert len(failures) == 1
     assert (failures[0].exc_info is not None) is expect_traceback

@@ -39,6 +39,13 @@ from src.shared.job_types import JobType, job_type_policy, parse_job_type
 
 logger = logging.getLogger(__name__)
 
+# Stored on a job that failed with anything but a domain error. Job errors are shown to
+# the user, and the text of an unexpected exception may carry internals (SQL, URLs,
+# validated values); the exception itself is logged with its traceback instead.
+UNEXPECTED_JOB_FAILURE_MESSAGE = (
+    "The job failed because of an internal error. Please try again or contact the administrator."
+)
+
 
 async def schedule_coroutine_job(
     *,
@@ -318,8 +325,10 @@ async def execute_claimed_job(claimed_job: ClaimedJob) -> None:
             logger.error("[Jobs:Runner] Job failed: %s", exc)
         else:
             logger.exception("[Jobs:Runner] Job failed during execution")
+        # Domain errors (any status) carry messages written for the user; anything else does not.
+        error = str(exc) if isinstance(exc, AppError) else UNEXPECTED_JOB_FAILURE_MESSAGE
         try:
-            await lifecycle.set_failed(claimed_job.job_id, error=str(exc))
+            await lifecycle.set_failed(claimed_job.job_id, error=error)
         except JobClaimLostError:
             logger.warning("[Jobs:Runner] Could not fail the job because its claim was already lost")
     finally:

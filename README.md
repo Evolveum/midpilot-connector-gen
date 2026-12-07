@@ -174,6 +174,10 @@ uv run alembic current
 uv run alembic history
 ```
 
+The guarantees of the migrations, the checks before and after an upgrade,
+the rollback and the migration tests are described in
+[Database migrations](docs/database-migrations.adoc).
+
 #### 5. Common Alembic Commands
 
 ```bash
@@ -309,7 +313,12 @@ uv run poe test test/unit
 
 # run integration tests only
 uv run poe test test/integration
+
+# run the database migration tests (the TEST_DATABASE_URL role needs CREATEDB)
+uv run poe test test/integration/migrations
 ```
+
+The migration tests and their run with a copy of real data are described in [Database migrations](docs/database-migrations.adoc).
 
 ### Pre-commit hooks
 

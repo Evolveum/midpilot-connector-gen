@@ -286,9 +286,9 @@ async def merge_attribute_candidates(
         await update_job_progress(
             job_id,
             stage=JobStage.deduplication_failed,
-            message=f"Attribute deduplication failed: {exc}",
+            message="Attribute deduplication failed",
         )
-        await append_job_error(job_id, f"[Digester:Attributes] Deduplication LLM call failed: {exc}")
+        await append_job_error(job_id, "[Digester:Attributes] Deduplication LLM call failed")
         return merged
 
 

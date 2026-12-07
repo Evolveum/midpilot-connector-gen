@@ -42,7 +42,7 @@ class LLMUnavailableError(AppError):
         detail = f" while {context}" if context else ""
         super().__init__(
             f"The language model service is currently unreachable{detail}. "
-            "This is usually a temporary connectivity problem with the server "
+            "This is usually a temporary connectivity problem with the server. "
             "Please verify the connection and try again."
         )
 

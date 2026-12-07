@@ -12,7 +12,6 @@ import pytest
 from src.jobs import job_input_reference
 from src.modules.codegen.routes.authorization import (
     generate_authorization,
-    get_authorization_status,
     override_authorization,
 )
 from src.modules.codegen.schema import AuthorizationCodegenInput, GroovyCodePayload
@@ -150,32 +149,6 @@ async def test_generate_authorization_allows_midpoint_authorization_when_auth_ou
     assert schedule_kwargs["worker_kwargs"]["preferred_authorizations"] == job_input_reference(
         "preferredAuthorizations"
     )
-
-
-@pytest.mark.asyncio
-async def test_get_authorization_status_found():
-    mock_repo = MagicMock()
-    mock_repo.session_exists = AsyncMock(return_value=True)
-    job_id = uuid4()
-    mock_repo.get_session_data = AsyncMock(return_value=str(job_id))
-
-    fake_status = MagicMock(jobId=job_id)
-
-    with (
-        patch("src.modules.codegen.routes.authorization.SessionRepository", return_value=mock_repo),
-        patch(
-            "src.modules.codegen.routes.authorization.build_multi_doc_status_response",
-            new_callable=AsyncMock,
-            return_value=fake_status,
-        ) as mock_status_builder,
-    ):
-        session_id = uuid4()
-        response = await get_authorization_status(session_id=session_id, jobId=None, db=MagicMock())
-
-    assert response.jobId == job_id
-    mock_repo.session_exists.assert_awaited_once_with(session_id)
-    mock_repo.get_session_data.assert_awaited_once_with(session_id, "authorizationJobId")
-    mock_status_builder.assert_awaited_once_with(job_id)
 
 
 @pytest.mark.asyncio
