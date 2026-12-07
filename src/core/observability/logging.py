@@ -26,6 +26,12 @@ _MISSING_CORRELATION_ID = "-" * _CORRELATION_ID_LENGTH
 # client and server errors are always logged, whatever the path.
 _ACCESS_LOG_ERROR_STATUS = 400
 
+# Client libraries that log request contents at DEBUG (openai writes the whole request,
+# prompt included; httpcore the response headers). They never go below INFO, so a debug
+# run of the application does not put documentation or midPoint errors into the log.
+# httpx and langfuse are left alone: importing langfuse already sets both to WARNING.
+PAYLOAD_LOGGING_LIBRARIES = ("openai", "httpcore")
+
 
 def get_configured_log_level_name() -> str:
     """Return the configured logging level in stdlib/Hypercorn format."""
@@ -121,6 +127,9 @@ def setup_logging() -> logging.Logger:
             handler.setFormatter(color_formatter)
 
     _install_filter(root_logger.handlers, CorrelationFilter())
+
+    for library in PAYLOAD_LOGGING_LIBRARIES:
+        logging.getLogger(library).setLevel(max(level, logging.INFO))
 
     hypercorn_access = logging.getLogger("hypercorn.access")
     hypercorn_error = logging.getLogger("hypercorn.error")

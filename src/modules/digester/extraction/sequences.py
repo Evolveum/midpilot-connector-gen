@@ -40,10 +40,10 @@ async def extract_sequence(
 
     if not start_match or not end_match:
         logger.warning(
-            "[Digester:Sequences] Failed to find valid sequence. Start pattern: %s, End pattern: %s, Text: %s",
-            start_pattern,
-            end_pattern,
-            text,
+            "[Digester:Sequences] Failed to find valid sequence in chunk %s (start found: %s, end found: %s)",
+            chunk_id,
+            start_match is not None,
+            end_match is not None,
         )
         return ""
 

@@ -107,8 +107,8 @@ async def test_extract_single_chunk_does_not_retry_non_transient_error(monkeypat
 
 
 @pytest.mark.asyncio
-async def test_extract_single_chunk_parse_failure_keeps_details_out_of_the_job_error():
-    """Job errors are shown to the user: the parse error and the model output stay in the log."""
+async def test_extract_single_chunk_parse_failure_keeps_details_out_of_the_job_error(caplog):
+    """The job error stays generic and the log names the parse error, but neither quotes the output."""
     chain = AsyncMock()
     chain.ainvoke.return_value = _RetryResponse(items=["internal-model-output"])
     chunk_id = uuid4()
@@ -140,6 +140,9 @@ async def test_extract_single_chunk_parse_failure_keeps_details_out_of_the_job_e
     assert append_job_error.await_args.args[1] == (
         f"[Digester:TestExtraction] Failed to parse LLM output (chunk_id: {chunk_id})"
     )
+    assert "Failed to parse Digester:TestExtraction" in caplog.text
+    assert "ValueError" in caplog.text
+    assert "internal-model-output" not in caplog.text
 
 
 @pytest.mark.asyncio

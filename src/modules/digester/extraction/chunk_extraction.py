@@ -15,7 +15,12 @@ from pydantic import BaseModel, ValidationError
 
 from src.config import config
 from src.core import pool
-from src.core.llm import build_structured_chain, raise_if_llm_unavailable, retry_on_transient_llm_error
+from src.core.llm import (
+    build_structured_chain,
+    describe_parse_failure,
+    raise_if_llm_unavailable,
+    retry_on_transient_llm_error,
+)
 from src.documents.chunking import normalize_to_text
 from src.jobs import append_job_error, update_job_progress
 from src.modules.digester.extraction.fuzzysearch_worker import fuzzy_search_worker
@@ -140,10 +145,9 @@ async def _find_best_fuzzy_literal(
     duration = time.time() - started
     if duration > 2:
         logger.warning(
-            "Fuzzy search for marker '%s' took a long time: %.2f seconds. Collapsed marker: '%s', start_pos: %d, error budget: %d, marker word cutoff length: %d",
-            marker,
+            "[Digester:Sequences] Fuzzy search for a %d-character marker took a long time: %.2f seconds. start_pos: %d, error budget: %d, marker word cutoff length: %d",
+            len(marker),
             duration,
-            collapsed_marker,
             start_pos,
             max_errors,
             marker_word_cutoff_length,
@@ -167,12 +171,9 @@ async def _find_best_fuzzy_literal(
         )
     else:
         logger.warning(
-            "Fuzzy match found for marker '%s' with distance %d, but failed to find exact match in original text. Collapsed match: '%s', original text snippet: '%s', compiled regex pattern: '%s'",
-            marker,
+            "[Digester:Sequences] Fuzzy match found for a %d-character marker with distance %d, but failed to find exact match in original text",
+            len(marker),
             best_match.dist,
-            collapsed_text[best_match.start : best_match.end],
-            text[start_pos : start_pos + 1000],
-            regex_pattern,
         )
         return None
 
@@ -224,8 +225,8 @@ async def _find_closest_best_fuzzy_literal(
     duration = time.time() - started
     if duration > 2:
         logger.warning(
-            "Finished fuzzy search for end marker '%s' in time: %.2f seconds. Matches found: %d. Start marker collapsed positions: %d-%d. Enable marker blending: %s",
-            marker,
+            "[Digester:Sequences] Finished fuzzy search for a %d-character end marker in time: %.2f seconds. Matches found: %d. Start marker collapsed positions: %d-%d. Enable marker blending: %s",
+            len(marker),
             duration,
             len(matches),
             start_marker.start_position_collapsed,
@@ -267,14 +268,9 @@ async def _find_closest_best_fuzzy_literal(
         )
     else:
         logger.warning(
-            "Fuzzy match found for marker '%s' with distance %d, but failed to find exact match in original text. Collapsed match: '%s', original text snippet: '%s', compiled regex pattern: '%s'",
-            marker,
+            "[Digester:Sequences] Fuzzy match found for a %d-character end marker with distance %d, but failed to find exact match in original text",
+            len(marker),
             best_match.dist,
-            collapsed_text[best_match.start : best_match.end],
-            text[start_marker.start_position : start_marker.start_position + 1000]
-            if enable_marker_blending
-            else text[start_marker.end_position : start_marker.end_position + 1000],
-            regex_pattern,
         )
         return None
 
@@ -299,15 +295,15 @@ async def _validate_relevant_sequence(
     end_sequence = getattr(seq, "end_sequence", None)
 
     if not isinstance(start_sequence, str) or not isinstance(end_sequence, str):
-        logger.info("[Digester:Sequences] Sequence has invalid data: %s, discarding", seq)
+        logger.debug("[Digester:Sequences] Sequence has invalid data: %s, discarding", seq)
         return None
 
     if not start_sequence.strip() or not end_sequence.strip():
-        logger.info("[Digester:Sequences] Sequence has empty start or end data: %s, discarding", seq)
+        logger.debug("[Digester:Sequences] Sequence has empty start or end data: %s, discarding", seq)
         return None
 
     if len(start_sequence) < min_start_sequence_length or len(end_sequence) < min_end_sequence_length:
-        logger.info(
+        logger.debug(
             "[Digester:Sequences] Sequence start or end is too short (less than %d chars for start and %d for end), discarding. Sequence: %s",
             min_start_sequence_length,
             min_end_sequence_length,
@@ -316,7 +312,7 @@ async def _validate_relevant_sequence(
         return None
 
     if len(start_sequence) > max_start_sequence_length or len(end_sequence) > max_end_sequence_length:
-        logger.info(
+        logger.debug(
             "[Digester:Sequences] Sequence start or end is too long (more than %d chars for start and %d for end), discarding. Sequence: %s",
             max_start_sequence_length,
             max_end_sequence_length,
@@ -332,7 +328,7 @@ async def _validate_relevant_sequence(
         marker_word_cutoff_length=marker_word_cutoff_length,
     )
     if not start_match:
-        logger.info("[Digester:Sequences] Sequence start not found in text: %s, discarding", seq)
+        logger.debug("[Digester:Sequences] Sequence start not found in text: %s, discarding", seq)
         return None
 
     end_match: DocMarkerMatch | None = await _find_closest_best_fuzzy_literal(
@@ -346,7 +342,7 @@ async def _validate_relevant_sequence(
         marker_word_cutoff_length=marker_word_cutoff_length,
     )
     if not end_match:
-        logger.info("[Digester:Sequences] Sequence end not found after start in text: %s, discarding", seq)
+        logger.debug("[Digester:Sequences] Sequence end not found after start in text: %s, discarding", seq)
         return None
 
     matched_text = text[start_match.start_position : end_match.end_position]
@@ -362,7 +358,7 @@ async def _validate_relevant_sequence(
     )
 
     if not doc_id:
-        logger.warning("[Digester:Sequences] No doc_id provided, skipping sequence: %s", item)
+        logger.warning("[Digester:Sequences] No doc_id provided, skipping sequence")
         return None
 
     validated_seq = DocProcessingSequenceItem(
@@ -400,14 +396,14 @@ async def _validate_item_relevant_sequences(
     relevant_sequences = getattr(item, "relevant_sequences", None)
 
     if not isinstance(relevant_sequences, list):
-        logger.info(
+        logger.debug(
             "[Digester:Sequences] Item relevant_sequences is not a list: %s, discarding",
             relevant_sequences,
         )
         return None
 
     if not relevant_sequences:
-        logger.info(
+        logger.debug(
             "[Digester:Sequences] No relevant sequences found for item: %s, discarding",
             item,
         )
@@ -435,7 +431,7 @@ async def _validate_item_relevant_sequences(
             valid_sequences.append(validated_seq)
 
     if not valid_sequences:
-        logger.info("[Digester:Sequences] No valid sequences found for item: %s, discarding", item)
+        logger.debug("[Digester:Sequences] No valid sequences found for item: %s, discarding", item)
         return None
 
     if validated_item_model is not None:
@@ -445,21 +441,6 @@ async def _validate_item_relevant_sequences(
 
     item.relevant_sequences = valid_sequences
     return item
-
-
-def _result_snippet(result: Any, limit: int = 2000) -> str:
-    """Best-effort stringify of a pydantic model or arbitrary object for logging/errors."""
-    try:
-        if hasattr(result, "model_dump_json"):
-            raw = result.model_dump_json()  # pydantic v2
-        elif hasattr(result, "model_dump"):
-            raw = json.dumps(result.model_dump(by_alias=True, mode="json"))
-        else:
-            raw = getattr(result, "content", None) or repr(result)
-    except Exception:
-        raw = repr(result)
-    raw = raw if isinstance(raw, str) else str(raw)
-    return raw if len(raw) <= limit else raw[:limit] + "...(truncated)"
 
 
 def build_chunk_extraction_chain(
@@ -617,17 +598,17 @@ async def extract_single_chunk(
         # Parse structured output
         try:
             items = parse_fn(result)
-        except (ValidationError, ValueError, json.JSONDecodeError):
-            snippet = _result_snippet(result)
-            # The job error is shown to the user; the parse error and the output stay in the log.
+        except (ValidationError, ValueError, json.JSONDecodeError) as exc:
+            # The job error is shown to the user; the parse error stays in the log. Neither
+            # quotes the model output, which is derived from the uploaded documentation.
             error_message = f"[{run_name}] Failed to parse LLM output"
             if chunk_id:
                 error_message = f"{error_message} (chunk_id: {chunk_id})"
-            logger.exception(
-                "[Digester:ChunkExtraction] Failed to parse %s for chunk %s. LLM output: %s",
+            logger.error(
+                "[Digester:ChunkExtraction] Failed to parse %s for chunk %s: %s",
                 run_name,
                 chunk_id,
-                snippet,
+                describe_parse_failure(exc),
             )
             await append_job_error(job_id, error_message)
             return [], False
@@ -725,7 +706,11 @@ async def run_item_build_parallel(
             new_item = parse_fn(result, item)
         except (ValidationError, ValueError, json.JSONDecodeError) as e:
             logger.info(
-                "[Digester:BuildItem] Parsing %s failed for item %d/%d: %s", run_name, item_index, item_count, e
+                "[Digester:BuildItem] Parsing %s failed for item %d/%d: %s",
+                run_name,
+                item_index,
+                item_count,
+                describe_parse_failure(e),
             )
             error_msg = f"{error_context}Parse failed"
             await append_job_error(job_id, error_msg)
