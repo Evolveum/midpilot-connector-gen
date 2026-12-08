@@ -440,7 +440,9 @@ documentation items — tiny documentation sets behave differently by design.
 
 NOTE: Any result can be corrected manually via `PUT` before moving on —
 fixing an object class list by hand is often cheaper than tuning the
-extraction.
+extraction. The body has the shape of the `result` that `GET` returns. Unknown
+fields and a body without the main field, such as `objectClasses`, are rejected
+with `422`.
 
 NOTE: An empty `{"attributes": {}}` result is not treated as a failure by the
 codegen guard, which only checks that the result exists. Check the attribute

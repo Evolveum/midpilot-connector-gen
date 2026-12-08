@@ -11,7 +11,7 @@ import pytest
 from pydantic import ValidationError
 
 from src.modules.digester.routes.metadata import restore_metadata
-from src.modules.digester.schemas import InfoResponse
+from src.modules.digester.schemas import InfoOverride
 
 
 @pytest.mark.asyncio
@@ -21,7 +21,7 @@ async def test_restore_metadata_success():
     mock_repo.session_exists = AsyncMock(return_value=True)
     mock_repo.update_session = AsyncMock()
 
-    payload = InfoResponse.model_validate(
+    payload = InfoOverride.model_validate(
         {
             "infoMetadata": {
                 "name": "OpenProject",
@@ -55,7 +55,7 @@ async def test_restore_metadata_success():
 def test_restore_metadata_rejects_legacy_flat_metadata_contract():
     """The restore contract no longer accepts flat connectivity fields."""
     with pytest.raises(ValidationError) as exc:
-        InfoResponse.model_validate(
+        InfoOverride.model_validate(
             {
                 "infoMetadata": {
                     "name": "OpenProject",

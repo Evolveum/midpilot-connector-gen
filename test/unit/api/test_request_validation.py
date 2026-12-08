@@ -33,17 +33,8 @@ PATH_VALUES = {
     "{intent}": "all",
 }
 
-# Overrides of digester results and the documentation import have no strict body yet.
-TOLERANT_BODIES = {
-    "/api/v1/session/{session_id}/documentation/{documentation_id}",
-    "/api/v1/digester/{session_id}/classes",
-    "/api/v1/digester/{session_id}/classes/{object_class}",
-    "/api/v1/digester/{session_id}/classes/{object_class}/attributes",
-    "/api/v1/digester/{session_id}/classes/{object_class}/endpoints",
-    "/api/v1/digester/{session_id}/relations",
-    "/api/v1/digester/{session_id}/connectivity-endpoint",
-    "/api/v1/digester/{session_id}/metadata",
-}
+# Their content has no fixed schema: SCIM data of the application and metadata of a documentation chunk.
+FREE_FORM_FIELDS = {"scimContext", "metadata"}
 
 
 async def _accepted(**_: Any) -> JSONResponse:
@@ -156,6 +147,132 @@ def test_every_preferred_method_of_midpoint_is_accepted(client: TestClient, meth
     assert client.post(f"/api/v1/codegen/{SESSION}/classes/User/update", json=body).status_code == 200
 
 
+# --- What midPoint sends to restore a session (ConnDevJsonMapper, ConnectorDevelopmentBackend) ---
+
+CHUNK = str(uuid4())
+# A missing docId is sent as the text "null".
+REFERENCES = [{"docId": str(uuid4()), "chunkId": CHUNK}, {"docId": "null", "chunkId": None}]
+
+MIDPOINT_RESTORE: list[tuple[str, Any]] = [
+    (
+        "digester/{session_id}/classes",
+        {
+            "objectClasses": [
+                {
+                    "name": "User",
+                    "superclass": None,
+                    "description": None,
+                    "relevant": "true",
+                    "abstract": False,
+                    "embedded": False,
+                    "relevantDocumentations": REFERENCES,
+                }
+            ]
+        },
+    ),
+    (
+        "digester/{session_id}/classes/{object_class}/endpoints",
+        {
+            "endpoints": [
+                {
+                    "path": "/users",
+                    "description": None,
+                    "responseContentType": None,
+                    "requestContentType": None,
+                    "method": method,
+                    "suggestedUse": ["getById", "list", "getAll", "search", "update", "create", "delete"],
+                    "relevantDocumentations": REFERENCES,
+                }
+                for method in ("get", "post", "put", "patch", "head", "delete", None)
+            ]
+        },
+    ),
+    (
+        "digester/{session_id}/classes/{object_class}/attributes",
+        {
+            "attributes": {
+                "id": {
+                    "type": "string",
+                    "format": "null",
+                    "description": None,
+                    "mandatory": True,
+                    "updatable": False,
+                    "creatable": False,
+                    "readable": True,
+                    "multivalue": False,
+                    "returnedByDefault": True,
+                    "scimAttribute": None,
+                    "relevantDocumentations": REFERENCES,
+                }
+            }
+        },
+    ),
+    (
+        "digester/{session_id}/relations",
+        {
+            "relations": [
+                {
+                    "name": "user_to_group",
+                    "displayName": "User to Group",
+                    "shortDescription": "",
+                    "subject": "User",
+                    "subjectAttribute": None,
+                    "object": "Group",
+                    "objectAttribute": None,
+                }
+            ]
+        },
+    ),
+    *(
+        (
+            "digester/{session_id}/metadata",
+            {
+                "infoMetadata": {
+                    "name": "Example",
+                    "applicationVersion": "1.0",
+                    "apiVersion": "v1",
+                    "apiType": [api_type],
+                    availability: {"baseApiEndpoint": [{"uri": "https://example.com/api", "type": "constant"}]},
+                }
+            },
+        )
+        for api_type, availability in (
+            ("rest", "restAvailability"),
+            ("scim", "scimAvailability"),
+            ("sql", "restAvailability"),
+            ("dummy", "restAvailability"),
+        )
+    ),
+    ("digester/{session_id}/metadata", {"infoMetadata": {}}),
+    (
+        "session/{session_id}/documentation/{documentation_id}",
+        {
+            "docId": str(uuid4()),
+            "chunks": [
+                {
+                    "chunkId": CHUNK,
+                    "source": "scraper",
+                    "url": "https://docs.example.com/api",
+                    "summary": None,
+                    "content": "GET /users",
+                    "metadata": {"chunk_number": 0, "tags": ["users"], "content_type": "text/html"},
+                    "createdAt": "2026-12-08T10:00:00.123456+00:00",
+                    "scrapeJobIds": [str(uuid4())],
+                }
+            ],
+        },
+    ),
+    ("codegen/{session_id}/authorization", {"code": "authentication {}"}),
+]
+
+
+@pytest.mark.parametrize(("path", "body"), MIDPOINT_RESTORE)
+def test_every_restore_request_of_midpoint_is_accepted(client: TestClient, path: str, body: Any) -> None:
+    response = client.put(f"/api/v1/{_url(path)}", json=body)
+
+    assert response.status_code == 200, response.text
+
+
 # --- Unknown input ---
 
 
@@ -187,11 +304,15 @@ def _closed_objects(schema: Any, components: dict[str, Any], seen: set[str]) -> 
     if reference and reference not in seen:
         seen.add(reference)
         yield from _closed_objects(components[reference.rsplit("/", 1)[-1]], components, seen)
+    map_values = schema.get("additionalProperties")
     if schema.get("type") == "object":
-        yield schema.get("title", "?"), schema.get("additionalProperties") is False
+        # A map is closed when the schema of its values is.
+        yield schema.get("title", "?"), map_values is False or isinstance(map_values, dict)
     for key in ("anyOf", "allOf", "oneOf", "items"):
         yield from _closed_objects(schema.get(key), components, seen)
-    yield from _closed_objects(list(schema.get("properties", {}).values()), components, seen)
+    yield from _closed_objects(map_values, components, seen)
+    fields = schema.get("properties", {})
+    yield from _closed_objects([fields[name] for name in fields if name not in FREE_FORM_FIELDS], components, seen)
 
 
 def test_every_json_body_forbids_unknown_fields(app: Any) -> None:
@@ -201,7 +322,7 @@ def test_every_json_body_forbids_unknown_fields(app: Any) -> None:
     for path, operations in spec["paths"].items():
         for method, operation in operations.items():
             content = operation.get("requestBody", {}).get("content", {})
-            if "application/json" not in content or path in TOLERANT_BODIES:
+            if "application/json" not in content:
                 continue
             for title, closed in _closed_objects(
                 content["application/json"]["schema"], spec["components"]["schemas"], set()
@@ -283,6 +404,72 @@ def test_invalid_body_is_rejected_without_returning_its_values(
     assert VALUE not in response.text
     assert VALUE not in caplog.text
     assert f"({error_type})" in caplog.text
+
+
+ATTRIBUTES = "digester/{session_id}/classes/{object_class}/attributes"
+ENDPOINTS = "digester/{session_id}/classes/{object_class}/endpoints"
+METADATA = "digester/{session_id}/metadata"
+IMPORT = "session/{session_id}/documentation/{documentation_id}"
+IMPORTED_CHUNK = {"chunkId": CHUNK, "source": "upload", "content": "text", "createdAt": "2026-12-08T10:00:00Z"}
+
+
+@pytest.mark.parametrize(
+    ("path", "body", "location", "error_type"),
+    [
+        ("digester/{session_id}/classes", {}, ["objectClasses"], "missing"),
+        ("digester/{session_id}/classes", {"objectClasses": [{}]}, ["objectClasses", 0, "name"], "missing"),
+        (
+            "digester/{session_id}/classes",
+            {"objectClasses": [{"name": "User", "relevant": VALUE}]},
+            ["objectClasses", 0, "relevant"],
+            "enum",
+        ),
+        ("digester/{session_id}/classes/{object_class}", {"x": VALUE}, ["x"], "extra_forbidden"),
+        (
+            "digester/{session_id}/classes/{object_class}",
+            {"attributes": {"id": {"x": VALUE}}},
+            ["attributes", "id", "x"],
+            "extra_forbidden",
+        ),
+        (ATTRIBUTES, {"attributes": {}, "x": VALUE}, ["result", "x"], "extra_forbidden"),
+        (ATTRIBUTES, {"attributes": {"id": {"x": VALUE}}}, ["result", "attributes", "id", "x"], "extra_forbidden"),
+        (ATTRIBUTES, {"id": {"mandatory": VALUE}}, ["map", "id", "mandatory"], "bool_parsing"),
+        (ENDPOINTS, {}, ["endpoints"], "missing"),
+        (ENDPOINTS, {"endpoints": [{"path": "/users"}]}, ["endpoints", 0, "method"], "missing"),
+        (
+            ENDPOINTS,
+            {"endpoints": [{"path": "/users", "method": VALUE}]},
+            ["endpoints", 0, "method"],
+            "value_error",
+        ),
+        ("digester/{session_id}/relations", {}, ["relations"], "missing"),
+        ("digester/{session_id}/connectivity-endpoint", {}, ["endpoints"], "missing"),
+        (METADATA, {}, ["infoMetadata"], "missing"),
+        (METADATA, {"infoMetadata": {"apiType": [VALUE]}}, ["infoMetadata", "apiType", 0], "enum"),
+        (
+            METADATA,
+            {"infoMetadata": {"restAvailability": {"confidence": 2}}},
+            ["infoMetadata", "restAvailability", "confidence"],
+            "less_than_equal",
+        ),
+        (IMPORT, {"chunks": [], "x": VALUE}, ["x"], "extra_forbidden"),
+        (IMPORT, {"chunks": [{**IMPORTED_CHUNK, "source": VALUE}]}, ["chunks", 0, "source"], "literal_error"),
+        (
+            IMPORT,
+            {"chunks": [{**IMPORTED_CHUNK, "createdAt": VALUE}]},
+            ["chunks", 0, "createdAt"],
+            "datetime_from_date_parsing",
+        ),
+    ],
+)
+def test_invalid_override_is_rejected_without_returning_its_values(
+    client: TestClient, path: str, body: Any, location: list[Any], error_type: str
+) -> None:
+    response = client.put(f"/api/v1/{_url(path)}", json=body)
+
+    assert response.status_code == 422
+    assert (error_type, ["body", *location]) in [(error["type"], error["loc"]) for error in response.json()["detail"]]
+    assert VALUE not in response.text
 
 
 def test_invalid_connector_code_is_rejected_without_returning_the_code(client: TestClient) -> None:

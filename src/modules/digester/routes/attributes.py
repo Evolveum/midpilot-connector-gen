@@ -4,7 +4,7 @@
 
 """Digester object-class attribute endpoints."""
 
-from typing import Any, Dict, Optional
+from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Path, Query
@@ -18,7 +18,7 @@ from src.database.repositories.session_repository import SessionRepository
 from src.documents.normalize import normalize_object_class_name
 from src.jobs.schema import JobCreateResponse, JobStatusMultiDocResponse
 from src.modules.digester import orchestration, results
-from src.modules.digester.schemas import AttributeResponse
+from src.modules.digester.schemas import AttributeResponse, AttributesOverrideBody
 from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.enums import ApiType
 from src.shared.session_keys import attributes_keys
@@ -114,7 +114,7 @@ async def get_class_attributes_status(
 async def override_class_attributes(
     session_id: UUID = Path(..., description="Session ID"),
     object_class: str = entity_name_path(description="Object class name"),
-    attributes: Dict[str, Any] = Body(..., description="Attributes schema as JSON"),
+    attributes: AttributesOverrideBody = Body(..., description="Attributes as the GET result or as a direct map"),
     db: AsyncSession = DbSession,
 ):
     """
@@ -124,7 +124,8 @@ async def override_class_attributes(
     await ensure_session_exists(repo, session_id)
 
     object_class = normalize_object_class_name(object_class)
-    await results.store_attributes_override(db, repo, session_id, object_class, attributes)
+    payload = attributes.model_dump(by_alias=True, exclude_unset=True, mode="json")
+    await results.store_attributes_override(db, repo, session_id, object_class, payload)
 
     return {
         "message": f"Attributes for {object_class} overridden successfully",

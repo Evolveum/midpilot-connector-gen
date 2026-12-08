@@ -18,7 +18,7 @@ from src.modules.digester.routes.connectivity_endpoint import (
     get_connectivity_endpoint_status,
     override_connectivity_endpoint,
 )
-from src.modules.digester.schemas import ConnectivityEndpointResponse
+from src.modules.digester.schemas import ConnectivityEndpointResponse, ConnectivityEndpointsOverride
 from src.shared.enums import JobStatus
 
 
@@ -150,7 +150,7 @@ async def test_get_connectivity_endpoint_status_uses_session_output_when_finishe
 @pytest.mark.asyncio
 async def test_override_connectivity_endpoint_success():
     session_id = uuid4()
-    payload = ConnectivityEndpointResponse.model_validate(
+    payload = ConnectivityEndpointsOverride.model_validate(
         {
             "endpoints": [
                 {

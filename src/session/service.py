@@ -17,7 +17,7 @@ from uuid import UUID
 from src.database.repositories.documentation_repository import DocumentationRepository
 from src.database.repositories.job_repository import JobRepository
 from src.session.errors import DocumentationItemNotFoundError, InvalidDocumentationImportError
-from src.session.schema import Documentation
+from src.session.schema import Documentation, DocumentationImport
 from src.shared.job_types import JobType
 
 logger = logging.getLogger(__name__)
@@ -64,7 +64,7 @@ async def import_documentation_document(
     doc_repo: DocumentationRepository,
     session_id: UUID,
     documentation_id: UUID,
-    document: Documentation,
+    document: DocumentationImport,
 ) -> int:
     """
     Replace all chunks for one document (``documentation_id``) with the provided
@@ -97,7 +97,7 @@ async def import_documentation_document(
                 "summary": chunk.summary,
                 "content": chunk.content,
                 "metadata": chunk.metadata,
-                "createdAt": chunk.created_at,
+                "createdAt": chunk.created_at.isoformat(),
                 "scrapeJobIds": [str(job_id) for job_id in chunk.scrape_job_ids],
             }
         )
@@ -111,18 +111,13 @@ async def import_documentation_document(
             )
             raise InvalidDocumentationImportError("Import payload must include at least one documentation chunk.")
 
-        unexpected_keys = sorted((document.model_extra or {}).keys())
         logger.warning(
-            "Documentation import for doc %s (session %s) rejected: request body has no "
-            "'chunks' field, so it does not match the expected Documentation schema "
-            "(expected {docId?, chunks:[...]}). Unexpected top-level keys: %s",
+            "Documentation import for doc %s (session %s) rejected: request body has no 'chunks' field.",
             documentation_id,
             session_id,
-            unexpected_keys or "none",
         )
         raise InvalidDocumentationImportError(
-            "Import payload must include a non-empty 'chunks' field matching the Documentation schema. "
-            f"Unexpected top-level keys: {unexpected_keys or 'none'}"
+            "Import payload must include a non-empty 'chunks' field matching the Documentation schema."
         )
 
     await doc_repo.remove_documentation_items_by_doc_id(session_id, documentation_id)

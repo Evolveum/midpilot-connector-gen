@@ -29,8 +29,18 @@ clients can be affected:
 
 * An unknown query parameter or multipart part is rejected on every endpoint
 under `/api/v1`.
-* An unknown body field is rejected by `POST` discovery and scrape and by every
-codegen endpoint that takes a body.
+* An unknown body field is rejected by every endpoint that takes a JSON body.
+* `PUT` of object classes, endpoints, relations, connectivity endpoints and
+metadata needs the main field (`objectClasses`, `endpoints`, `relations` or
+`infoMetadata`). The body `{}` used to remove the stored result.
+* `PUT` of digester results checks the type of every field. `relevant` must be the
+text `true`, `false` or `maybe`. The method of an endpoint must be GET, POST, PUT,
+PATCH, DELETE or HEAD, in any case, or null.
+* `PUT` of metadata rejects an unknown `apiType`, `type`, `status` or `sources`
+value. Unknown `apiType` and `type` values used to be dropped. `dummy` is still
+accepted in `apiType` and dropped.
+* The import of processed documentation accepts only `scraper` and `upload` in
+`source`, an ISO 8601 time in `createdAt` and UUIDs in `scrapeJobIds`.
 * Discovery accepts `maxResultsPerQuery` from 1 to 50, `maxCandidateLinks` from 0
 to 100 and `maxFilterLlmCalls` from 1 to 20.
 * Scrape accepts only http and https URLs in `starterLinks`.

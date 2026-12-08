@@ -10,6 +10,7 @@ from uuid import uuid4
 import pytest
 from fastapi import Request
 from fastapi.testclient import TestClient
+from pydantic import TypeAdapter
 
 from src.app import create_api
 from src.auth.context import AuthContext, AuthMode
@@ -22,7 +23,7 @@ from src.modules.digester.routes.attributes import (
     extract_class_attributes,
     override_class_attributes,
 )
-from src.modules.digester.schemas import AttributeResponse
+from src.modules.digester.schemas import AttributeResponse, AttributesOverrideBody
 from src.shared.enums import ApiType, JobStatus
 
 SQL_CONTEXT = {
@@ -214,18 +215,20 @@ async def test_override_class_attributes_success():
         response = await override_class_attributes(
             session_id=session_id,
             object_class="User",
-            attributes={
-                "id": {
-                    "type": "string",
-                    "relevant_sequences": [
-                        {
-                            "chunkId": chunk_id,
-                            "startSequence": "auth starts here",
-                            "endSequence": "auth ends here",
-                        }
-                    ],
+            attributes=TypeAdapter(AttributesOverrideBody).validate_python(
+                {
+                    "id": {
+                        "type": "string",
+                        "relevant_sequences": [
+                            {
+                                "chunkId": chunk_id,
+                                "startSequence": "auth starts here",
+                                "endSequence": "auth ends here",
+                            }
+                        ],
+                    }
                 }
-            },
+            ),
             db=MagicMock(),
         )
 

@@ -4,7 +4,7 @@
 
 """Digester object-class endpoint endpoints."""
 
-from typing import Any, Dict, Optional
+from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Path, Query
@@ -17,7 +17,7 @@ from src.database.repositories.session_repository import SessionRepository
 from src.documents.normalize import normalize_object_class_name
 from src.jobs.schema import JobCreateResponse, JobStatusMultiDocResponse
 from src.modules.digester import orchestration, results
-from src.modules.digester.schemas import EndpointResponse
+from src.modules.digester.schemas import EndpointResponse, EndpointsOverride
 from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.enums import ApiType
 from src.shared.session_keys import endpoints_keys
@@ -103,7 +103,7 @@ async def get_class_endpoints_status(
 async def override_class_endpoints(
     session_id: UUID = Path(..., description="Session ID"),
     object_class: str = entity_name_path(description="Object class name"),
-    endpoints: Dict[str, Any] = Body(..., description="Endpoints data as JSON"),
+    endpoints: EndpointsOverride = Body(..., description="Endpoints data as JSON"),
     db: AsyncSession = DbSession,
 ):
     """
@@ -113,7 +113,8 @@ async def override_class_endpoints(
     await ensure_session_exists(repo, session_id)
 
     object_class = normalize_object_class_name(object_class)
-    await results.store_endpoints_override(db, repo, session_id, object_class, endpoints)
+    payload = endpoints.model_dump(by_alias=True, exclude_unset=True, mode="json")
+    await results.store_endpoints_override(db, repo, session_id, object_class, payload)
 
     return {
         "message": f"Endpoints for {object_class} overridden successfully",

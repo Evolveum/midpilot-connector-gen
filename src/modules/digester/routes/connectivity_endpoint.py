@@ -15,7 +15,7 @@ from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
 from src.jobs.schema import JobCreateResponse, JobStatusMultiDocResponse
 from src.modules.digester import orchestration, results
-from src.modules.digester.schemas import ConnectivityEndpointResponse
+from src.modules.digester.schemas import ConnectivityEndpointResponse, ConnectivityEndpointsOverride
 from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.session_keys import CONNECTIVITY_ENDPOINT
 
@@ -82,7 +82,7 @@ async def get_connectivity_endpoint_status(
 )
 async def override_connectivity_endpoint(
     session_id: UUID = Path(..., description="Session ID"),
-    connectivity_endpoint: ConnectivityEndpointResponse = Body(..., description="Connectivity endpoint payload"),
+    connectivity_endpoint: ConnectivityEndpointsOverride = Body(..., description="Connectivity endpoint payload"),
     db: AsyncSession = DbSession,
 ):
     """
