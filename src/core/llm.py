@@ -21,6 +21,7 @@ from pydantic import BaseModel, ValidationError
 from src.config import ReasoningEffort, config
 from src.core.errors import LLMUnavailableError
 from src.core.observability.llm_metrics import get_llm_metrics_handler
+from src.core.observability.logging import describe_validation_error
 
 logger = logging.getLogger(__name__)
 
@@ -28,9 +29,6 @@ T = TypeVar("T")
 
 # HTTP status codes that indicate a transient, retryable LLM provider failure.
 TRANSIENT_LLM_STATUS_CODES: Final[frozenset[int]] = frozenset({408, 409, 429, 500, 502, 503, 504})
-
-# Validation errors named by describe_parse_failure; the rest are only counted.
-_MAX_DESCRIBED_VALIDATION_ERRORS: Final[int] = 5
 
 # Substrings (lowercased) in error messages that indicate a transient failure.
 _TRANSIENT_LLM_MESSAGE_MARKERS: Final[tuple[str, ...]] = (
@@ -254,12 +252,7 @@ def describe_parse_failure(exc: BaseException) -> str:
     """
     cause = exc.__cause__ if isinstance(exc, OutputParserException) and exc.__cause__ is not None else exc
     if isinstance(cause, ValidationError):
-        errors = cause.errors(include_url=False, include_context=False, include_input=False)
-        described = ", ".join(
-            f"{'.'.join(str(part) for part in error['loc']) or '<root>'} ({error['type']})"
-            for error in errors[:_MAX_DESCRIBED_VALIDATION_ERRORS]
-        )
-        return f"{len(errors)} validation error(s): {described}"
+        return describe_validation_error(cause)
     if isinstance(cause, json.JSONDecodeError):
         return f"invalid JSON at line {cause.lineno}, column {cause.colno}"
     return type(cause).__name__

@@ -84,7 +84,7 @@ async def build_typed_job_status_response(job_id: UUID, model_cls: type[BaseMode
 
             result_payload = model_cls.model_validate(actual_result)
         except Exception:
-            # The validation error quotes the stored values; it belongs in the log, not the response.
+            # The validation error belongs in the log, not the response.
             logger.exception("[Api:JobStatus] Stored job result does not match %s", model_cls.__name__)
             return JobStatusMultiDocResponse(
                 jobId=status.get("jobId", job_id),
