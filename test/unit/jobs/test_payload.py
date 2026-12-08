@@ -16,7 +16,7 @@ from src.jobs.payload import (
     serialize_value,
     validate_call_arguments,
 )
-from src.modules.discovery.schema import CandidateLinksInput
+from src.modules.discovery.schema import CandidateLinksJobInput
 from src.modules.discovery.service import discover_candidate_links
 from src.session.documentation_processing import process_documentation_worker
 from src.session.schema import RawUploadedDocumentation
@@ -28,7 +28,7 @@ async def required_argument_worker(required: int) -> None:
 
 def test_pydantic_request_round_trips_through_execution_payload() -> None:
     session_id = uuid4()
-    request = CandidateLinksInput(application_name="Example")
+    request = CandidateLinksJobInput(application_name="Example")
     payload = build_execution_payload(
         worker=discover_candidate_links,
         worker_args=(request, session_id),
@@ -40,7 +40,7 @@ def test_pydantic_request_round_trips_through_execution_payload() -> None:
     worker = resolve_callable(payload["worker"])
     args, kwargs = deserialize_call(worker, payload["args"], payload["kwargs"])
 
-    assert isinstance(args[0], CandidateLinksInput)
+    assert isinstance(args[0], CandidateLinksJobInput)
     assert args[0].application_name == "Example"
     assert args[1] == session_id
     assert kwargs == {}
@@ -126,7 +126,7 @@ def test_worker_argument_can_reference_large_value_in_job_input() -> None:
         job_input=job_input,
     )
 
-    assert isinstance(args[0], CandidateLinksInput)
+    assert isinstance(args[0], CandidateLinksJobInput)
     assert args[0].application_name == "Example"
     assert args[0].max_candidate_links == 7
     assert "Example" not in str(payload["args"][0])

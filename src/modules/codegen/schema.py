@@ -6,9 +6,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Mapping, Optional, TypeAlias, TypedDict, Union
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 
-from src.core.schema import CamelCaseModel
+from src.core.schema import CamelCaseModel, StrictRequestModel
 from src.modules.codegen.enums import ConnectorCodeFormat
 from src.modules.codegen.utils.connector_code_validation import ensure_valid_connector_code
 from src.modules.codegen.utils.postprocess import strip_markdown_fences
@@ -90,7 +90,7 @@ class ConnectorCodeOutput(TypedDict):
     code: str
 
 
-class ConnectorCodeInput(BaseModel):
+class ConnectorCodeInput(StrictRequestModel):
     """User-supplied connector code: declarative YAML or Groovy."""
 
     # Validate only the body shape here; parse the code in a worker thread.
@@ -113,8 +113,14 @@ class GroovyCodePayload(ConnectorCodeInput):
         return ensure_valid_connector_code(value)
 
 
-class PreferredEndpointsPayload(BaseModel):
-    method: str = Field(..., description="HTTP method of the preferred endpoint.")
+PREFERRED_ENDPOINT_METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")
+
+
+class PreferredEndpointsPayload(StrictRequestModel):
+    method: str = Field(
+        ...,
+        description=f"HTTP method of the preferred endpoint, in any case: {', '.join(PREFERRED_ENDPOINT_METHODS)}.",
+    )
     path: str = Field(..., description="Path of the preferred endpoint.")
 
     @field_validator("method")
@@ -123,6 +129,8 @@ class PreferredEndpointsPayload(BaseModel):
         normalized = value.strip().upper()
         if not normalized:
             raise ValueError("method cannot be empty")
+        if normalized not in PREFERRED_ENDPOINT_METHODS:
+            raise ValueError(f"method must be one of: {', '.join(PREFERRED_ENDPOINT_METHODS)}")
         return normalized
 
     @field_validator("path")
@@ -148,9 +156,7 @@ class PreferredEndpointsInput(CamelCaseModel):
         return value
 
 
-class PreferredAuthorizationPayload(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
-
+class PreferredAuthorizationPayload(StrictRequestModel):
     name: str = Field(..., description="Authentication/authorization method name selected by the user.")
     type: str = Field(
         ...,
@@ -264,14 +270,29 @@ class CodegenRepairContext(MidpointErrorsInput):
         return repair_context.to_payload()
 
 
-class CodegenOperationInput(PreferredEndpointsInput, CodegenRepairContext):
+class IgnoredPreferredEndpointsInput(StrictRequestModel):
+    """Accept the endpoints midPoint sends with every codegen request where they have no effect."""
+
+    preferred_endpoints: list[dict[str, Any]] | None = Field(
+        default=None,
+        exclude=True,
+        deprecated=True,
+        description="Sent by midPoint with every codegen request. Accepted and ignored here.",
+    )
+
+
+class NativeSchemaCodegenInput(IgnoredPreferredEndpointsInput, CodegenRepairContext):
+    """Request body for generating a native schema."""
+
+
+class CodegenOperationInput(StrictRequestModel, PreferredEndpointsInput, CodegenRepairContext):
     def preferred_endpoints_payload(self) -> list[dict[str, Any]] | None:
         if not self.preferred_endpoints:
             return None
         return [endpoint.model_dump() for endpoint in self.preferred_endpoints]
 
 
-class AuthorizationCodegenInput(PreferredAuthorizationsInput, CodegenRepairContext):
+class AuthorizationCodegenInput(IgnoredPreferredEndpointsInput, PreferredAuthorizationsInput, CodegenRepairContext):
     def preferred_authorizations_payload(self) -> list[dict[str, Any]]:
         return [authorization.model_dump(exclude_none=True) for authorization in self.preferred_authorizations]
 
@@ -287,7 +308,7 @@ class AuthorizationCodegenInput(PreferredAuthorizationsInput, CodegenRepairConte
         return payload
 
 
-class ConnectorScriptOverride(CamelCaseModel):
+class ConnectorScriptOverride(StrictRequestModel):
     """A user-edited connector script supplied in place of the one stored in the session."""
 
     operation_key: str = Field(..., description="Operation key of the script being replaced, e.g. 'userUpdate'.")
@@ -316,7 +337,7 @@ class ConnectorScriptOverride(CamelCaseModel):
         return value
 
 
-class ConnectorFixInput(MidpointErrorsInput):
+class ConnectorFixInput(StrictRequestModel, MidpointErrorsInput):
     """Request body for fixing generated scripts of one object class."""
 
     midpoint_errors: list[str] = Field(

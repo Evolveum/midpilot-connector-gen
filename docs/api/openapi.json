@@ -939,6 +939,20 @@
               "title": "Session Id"
             },
             "description": "Session ID"
+          },
+          {
+            "name": "skipCache",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Sent by midPoint. Accepted and ignored; use skipCache in the request body.",
+              "deprecated": true,
+              "default": false,
+              "title": "Skipcache"
+            },
+            "description": "Sent by midPoint. Accepted and ignored; use skipCache in the request body.",
+            "deprecated": true
           }
         ],
         "requestBody": {
@@ -1068,6 +1082,20 @@
               "title": "Session Id"
             },
             "description": "Session ID"
+          },
+          {
+            "name": "skipCache",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Sent by midPoint. Accepted and ignored; use skipCache in the request body.",
+              "deprecated": true,
+              "default": false,
+              "title": "Skipcache"
+            },
+            "description": "Sent by midPoint. Accepted and ignored; use skipCache in the request body.",
+            "deprecated": true
           }
         ],
         "requestBody": {
@@ -1431,6 +1459,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -1493,6 +1524,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -1565,8 +1599,12 @@
             "schema": {
               "type": "string",
               "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
+              "description": "Object class name",
               "title": "Object Class"
-            }
+            },
+            "description": "Object class name"
           },
           {
             "name": "method",
@@ -1611,6 +1649,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -1688,6 +1727,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name (e.g., 'User', 'Group')",
               "title": "Object Class"
             },
@@ -1778,6 +1820,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -1857,6 +1902,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -1930,6 +1978,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -2020,6 +2071,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -2099,6 +2153,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3087,6 +3144,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3129,7 +3189,7 @@
               "schema": {
                 "anyOf": [
                   {
-                    "$ref": "#/components/schemas/CodegenRepairContext"
+                    "$ref": "#/components/schemas/NativeSchemaCodegenInput"
                   },
                   {
                     "type": "null"
@@ -3194,6 +3254,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3273,6 +3336,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3344,6 +3410,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3461,6 +3530,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3550,6 +3622,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3631,6 +3706,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3738,6 +3816,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3817,6 +3898,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3888,6 +3972,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3995,6 +4082,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -4074,6 +4164,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -4145,6 +4238,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -4252,6 +4348,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -4331,6 +4430,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -4402,6 +4504,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Relation name",
               "title": "Relation Name"
             },
@@ -4474,6 +4579,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Relation name",
               "title": "Relation Name"
             },
@@ -4553,6 +4661,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Relation name",
               "title": "Relation Name"
             },
@@ -4624,6 +4735,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class whose generated connector scripts should be fixed.",
               "title": "Objectclass"
             },
@@ -4646,6 +4760,20 @@
               "title": "Apitype"
             },
             "description": "Override the API protocol (REST/SCIM/SQL); falls back to the detected apiType when omitted."
+          },
+          {
+            "name": "skipCache",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Sent by midPoint. Accepted and ignored; a fix is never served from the cache.",
+              "deprecated": true,
+              "default": false,
+              "title": "Skipcache"
+            },
+            "description": "Sent by midPoint. Accepted and ignored; a fix is never served from the cache.",
+            "deprecated": true
           }
         ],
         "requestBody": {
@@ -4713,6 +4841,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class whose connector fix status should be returned.",
               "title": "Objectclass"
             },
@@ -5516,8 +5647,26 @@
             "minItems": 1,
             "title": "Preferredauthorizations",
             "description": "Required user-selected authentication/authorization methods used to focus code generation."
+          },
+          "preferredEndpoints": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferredendpoints",
+            "description": "Sent by midPoint with every codegen request. Accepted and ignored here.",
+            "deprecated": true
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "preferredAuthorizations"
@@ -5688,28 +5837,36 @@
           },
           "maxResultsPerQuery": {
             "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
             "title": "Maxresultsperquery",
-            "description": "How many results to fetch per query (per backend)",
+            "description": "How many results to fetch per query and backend (allowed range: 1-50)",
             "default": 10
           },
           "maxCandidateLinks": {
             "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
             "title": "Maxcandidatelinks",
-            "description": "Max number of candidate links to return after ranking/selection",
+            "description": "Max number of candidate links to return after ranking/selection (allowed range: 0-100, 0 = no limit)",
             "default": 10
           },
           "maxFilterLlmCalls": {
             "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
             "title": "Maxfilterllmcalls",
-            "description": "Maximum number of LLM calls for filtering irrelevant links",
+            "description": "Maximum number of LLM calls for filtering irrelevant links (allowed range: 1-20)",
             "default": 3
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "applicationName"
         ],
-        "title": "CandidateLinksInput"
+        "title": "CandidateLinksInput",
+        "description": "Request body to start the discovery job."
       },
       "CodegenOperationInput": {
         "properties": {
@@ -5742,34 +5899,9 @@
             "description": "Optional user-provided preferred endpoints used to focus code generation."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "title": "CodegenOperationInput"
-      },
-      "CodegenRepairContext": {
-        "properties": {
-          "midpointErrors": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Midpointerrors",
-            "description": "midPoint runtime or validation errors returned for the current script."
-          },
-          "currentScript": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Currentscript",
-            "description": "Current user-edited connector code (declarative YAML or Groovy) to repair."
-          }
-        },
-        "type": "object",
-        "title": "CodegenRepairContext"
       },
       "ConnectivityEndpointInfo": {
         "properties": {
@@ -5867,6 +5999,7 @@
             "description": "Connector code: declarative YAML or Groovy."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "code"
@@ -5894,6 +6027,7 @@
             "description": "Optional user-edited scripts of the selected object class that replace the stored ones as input to the fix. The session is only updated if the fix succeeds."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "midpointErrors"
@@ -5914,6 +6048,7 @@
             "description": "Connector code (declarative YAML or Groovy) to use instead of the stored one. It may fail local validation: the fix receives its validation errors and repairs them."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "operationKey",
@@ -6602,6 +6737,51 @@
         "type": "object",
         "title": "MultiDocProgress"
       },
+      "NativeSchemaCodegenInput": {
+        "properties": {
+          "midpointErrors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Midpointerrors",
+            "description": "midPoint runtime or validation errors returned for the current script."
+          },
+          "currentScript": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentscript",
+            "description": "Current user-edited connector code (declarative YAML or Groovy) to repair."
+          },
+          "preferredEndpoints": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferredendpoints",
+            "description": "Sent by midPoint with every codegen request. Accepted and ignored here.",
+            "deprecated": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "NativeSchemaCodegenInput",
+        "description": "Request body for generating a native schema."
+      },
       "PreferredAuthorizationPayload": {
         "properties": {
           "name": {
@@ -6627,6 +6807,7 @@
             "description": "Optional extracted implementation notes."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "name",
@@ -6639,7 +6820,7 @@
           "method": {
             "type": "string",
             "title": "Method",
-            "description": "HTTP method of the preferred endpoint."
+            "description": "HTTP method of the preferred endpoint, in any case: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS."
           },
           "path": {
             "type": "string",
@@ -6647,6 +6828,7 @@
             "description": "Path of the preferred endpoint."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "method",
@@ -6981,11 +7163,12 @@
         "properties": {
           "starterLinks": {
             "items": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^\\s*[hH][tT][tT][pP][sS]?://\\S"
             },
             "type": "array",
             "title": "Starterlinks",
-            "description": "Initial URLs to scrape"
+            "description": "Initial http or https URLs to scrape"
           },
           "applicationName": {
             "type": "string",
@@ -7003,15 +7186,84 @@
             "title": "Skipcache",
             "description": "Whether to skip already processed data from a different session when scraper input is the same.",
             "default": false
+          },
+          "trustedDomains": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trusteddomains",
+            "description": "Sent by midPoint 4.11 and later. Accepted and ignored.",
+            "deprecated": true
+          },
+          "maxScraperIterations": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxscraperiterations",
+            "description": "Sent by midPoint 4.11 and later. Accepted and ignored.",
+            "deprecated": true
+          },
+          "runParts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runparts",
+            "description": "Sent by midPoint 4.11 and later. Accepted and ignored.",
+            "deprecated": true
+          },
+          "scraperUrlSelectMethod": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scraperurlselectmethod",
+            "description": "Sent by midPoint 4.11 and later. Accepted and ignored.",
+            "deprecated": true
+          },
+          "returnFulltext": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returnfulltext",
+            "description": "Sent by midPoint 4.11 and later. Accepted and ignored.",
+            "deprecated": true
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "starterLinks",
           "applicationName"
         ],
         "title": "ScrapeRequest",
-        "description": "Input payload to start the scrape job."
+        "description": "Request body to start the scrape job.\n\nThe ignored fields are excluded from dumps, so they change neither the stored job\ninput nor its cache identity."
       },
       "SearchIntent": {
         "type": "string",

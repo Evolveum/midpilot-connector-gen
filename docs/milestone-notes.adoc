@@ -17,6 +17,59 @@ prepare this page).
 
 == 1.1.0
 
+=== 2026-12-08 Reject requests with unknown or invalid input
+
+Author: Alexander Brecko
+
+Description: The API used to ignore unknown body fields, query parameters and
+multipart parts. They are now rejected with `422`, together with some values that
+were accepted before. midPoint 4.11.0, 4.11.1 and 4.12-M1 need no change. The
+fields they send without effect are still accepted and ignored. Scripts and other
+clients can be affected:
+
+* An unknown query parameter or multipart part is rejected on every endpoint
+under `/api/v1`.
+* An unknown body field is rejected by `POST` discovery and scrape and by every
+codegen endpoint that takes a body.
+* Discovery accepts `maxResultsPerQuery` from 1 to 50, `maxCandidateLinks` from 0
+to 100 and `maxFilterLlmCalls` from 1 to 20.
+* Scrape accepts only http and https URLs in `starterLinks`.
+* `preferredEndpoints[].method` must be GET, POST, PUT, PATCH, DELETE, HEAD or
+OPTIONS, in any case.
+* Object class and relation names in the path must not be blank, longer than 200
+characters or contain control characters.
+* `offset` of the class documentation endpoint must not be above 2147483647. Very
+large values used to end with `500`.
+* The items of `detail` in a `422` response contain only `type`, `loc` and `msg`.
+The optional `input` and `ctx` with the rejected values are no longer returned.
+
+The database schema, stored data and configuration did not change. Jobs queued by
+1.0.2 keep their input.
+
+Required Upgrade Steps
+
+. midPoint: no step is required.
+. Other clients: compare the requests with `docs/api/openapi.json` and remove
+fields and parameters that are not declared there.
+. Deploy 1.1.0 and restart. No database migration is required.
+. Validate with a request that has an unknown parameter:
+`curl -i -H "X-Gravitee-Api-Key: <key>" "https://<host>/api/v1/ready?unexpected=1"`.
+The response is `422` and names `unexpected`.
+. Check the log for `[Api:Validation] Rejected`. Each line names the endpoint and
+the rejected fields of a client that must be changed.
+
+Rollback Procedure (If Upgrade Fails)
+
+. Deploy 1.0.2 and restart. No data has to be restored, because stored data did
+not change.
+. Validate: the request above no longer returns `422`.
+
+Notes & References
+
+* Related PR: Not assigned.
+* Docs: `docs/architecture.adoc` (Request validation), `docs/api/openapi.json`.
+* Affected configs: None.
+
 === 2026-11-09 Automatic deletion of inactive sessions after 7 days
 
 Author: Alexander Brecko

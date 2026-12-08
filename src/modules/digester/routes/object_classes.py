@@ -10,6 +10,7 @@ from uuid import UUID
 from fastapi import APIRouter, Body, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.api.request_validation import entity_name_path
 from src.api.responses import build_typed_job_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
@@ -104,7 +105,7 @@ async def get_object_classes_status(
 )
 async def get_specific_object_class(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     db: AsyncSession = DbSession,
 ):
     """
@@ -148,7 +149,7 @@ async def upload_all_object_classes(
 )
 async def upload_one_object_class(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     object_class_data: Dict[str, Any] = Body(..., description="Object class data as JSON"),
     db: AsyncSession = DbSession,
 ):

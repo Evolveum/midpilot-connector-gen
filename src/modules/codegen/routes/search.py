@@ -10,6 +10,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.api.request_validation import entity_name_path
 from src.api.responses import build_multi_doc_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
@@ -36,7 +37,7 @@ router = APIRouter(tags=["Codegen: Search"])
 )
 async def generate_search(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     intent: SearchIntent = Path(..., description="Intent"),
     skip_cache: bool = Query(False, alias="skipCache", description="Whether to skip cached data for generation"),
     api_type: Optional[ApiType] = Query(
@@ -82,7 +83,7 @@ async def generate_search(
 )
 async def get_search_status(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     intent: SearchIntent = Path(..., description="Intent"),
     jobId: Optional[UUID] = Query(None, description="Job ID (optional)"),
     db: AsyncSession = DbSession,
@@ -115,7 +116,7 @@ async def get_search_status(
 )
 async def override_search(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     intent: SearchIntent = Path(..., description="Intent"),
     search_code: GroovyCodePayload = Depends(validated_connector_code),
     db: AsyncSession = DbSession,

@@ -7,9 +7,11 @@ from collections.abc import Sequence
 from typing import cast
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from src.core.errors import AppError
+from src.core.observability.logging import describe_validation_error
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +55,20 @@ async def _handle_detail_envelope_error(request: Request, exc: Exception) -> JSO
     return JSONResponse(status_code=error.status_code, content={"detail": error.message})
 
 
+async def _handle_request_validation_error(request: Request, exc: Exception) -> JSONResponse:
+    """Name the invalid fields without returning the rejected values.
+
+    FastAPI's own handler adds ``input`` and ``ctx``. For a missing field ``input`` is the
+    whole parent object, and midPoint copies the response body into its error message.
+    """
+    error = cast(RequestValidationError, exc)
+    logger.warning(
+        "[Api:Validation] Rejected %s %s: %s", request.method, request.url.path, describe_validation_error(error)
+    )
+    detail = [{key: item[key] for key in ("type", "loc", "msg")} for item in error.errors()]
+    return JSONResponse(status_code=422, content={"detail": detail})
+
+
 async def _handle_unexpected(request: Request, exc: Exception) -> JSONResponse:
     """Last-resort handler so no unexpected error leaks internals to the client.
 
@@ -78,4 +94,5 @@ def register_exception_handlers(
     app.add_exception_handler(AppError, _handle_app_error)
     for error_type in detail_envelope_errors:
         app.add_exception_handler(error_type, _handle_detail_envelope_error)
+    app.add_exception_handler(RequestValidationError, _handle_request_validation_error)
     app.add_exception_handler(Exception, _handle_unexpected)

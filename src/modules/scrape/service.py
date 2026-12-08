@@ -20,7 +20,7 @@ from src.documents.processing.processor import process_all_documentations
 from src.documents.processing.schema import ChunkProcessingError
 from src.jobs import append_job_error, update_job_progress
 from src.modules.scrape.core.scraper import scraper_loop
-from src.modules.scrape.schema import ScrapeRequest, ScrapeResult
+from src.modules.scrape.schema import ScrapeJobInput, ScrapeResult
 from src.session.schema import DocumentationItem
 from src.session.service import build_group_documentation_response
 from src.shared.clock import utc_now
@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 
 async def _run_scrape_async(
-    scrape_request: ScrapeRequest, job_id: UUID, session_id: Optional[UUID] = None
+    scrape_request: ScrapeJobInput, job_id: UUID, session_id: Optional[UUID] = None
 ) -> ScrapeResult:
     if not scrape_request.skip_cache and session_id:
         logger.info(
@@ -449,7 +449,7 @@ async def _run_scrape_async(
 
 
 async def fetch_relevant_documentation(
-    scrape_request: ScrapeRequest,
+    scrape_request: ScrapeJobInput,
     session_id: Optional[UUID] = None,
     *,
     job_id: UUID,

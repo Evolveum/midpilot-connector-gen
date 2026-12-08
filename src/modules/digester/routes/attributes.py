@@ -11,6 +11,7 @@ from fastapi import APIRouter, Body, Path, Query
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.api.request_validation import entity_name_path
 from src.api.responses import build_typed_job_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
@@ -41,7 +42,7 @@ class AttributeJobStatusResponse(JobStatusMultiDocResponse):
 )
 async def extract_class_attributes(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name (e.g., 'User', 'Group')"),
+    object_class: str = entity_name_path(description="Object class name (e.g., 'User', 'Group')"),
     skip_cache: bool = Query(False, alias="skipCache", description="Whether to skip cached data"),
     api_type: Optional[ApiType] = Query(
         None,
@@ -80,7 +81,7 @@ async def extract_class_attributes(
 )
 async def get_class_attributes_status(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     jobId: Optional[UUID] = Query(None, description="Job ID (optional)"),
     db: AsyncSession = DbSession,
 ):
@@ -112,7 +113,7 @@ async def get_class_attributes_status(
 )
 async def override_class_attributes(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     attributes: Dict[str, Any] = Body(..., description="Attributes schema as JSON"),
     db: AsyncSession = DbSession,
 ):
