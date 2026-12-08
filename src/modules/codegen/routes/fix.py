@@ -10,6 +10,7 @@ from uuid import UUID
 from fastapi import APIRouter, Body, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.api.request_validation import entity_name_path
 from src.api.responses import build_typed_job_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
@@ -31,8 +32,7 @@ router = APIRouter(tags=["Codegen: Fix"])
 )
 async def fix_connector(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(
-        ...,
+    object_class: str = entity_name_path(
         alias="objectClass",
         description="Object class whose generated connector scripts should be fixed.",
     ),
@@ -40,6 +40,12 @@ async def fix_connector(
         None,
         alias="apiType",
         description="Override the API protocol (REST/SCIM/SQL); falls back to the detected apiType when omitted.",
+    ),
+    skip_cache: bool = Query(
+        False,
+        alias="skipCache",
+        deprecated=True,
+        description="Sent by midPoint. Accepted and ignored; a fix is never served from the cache.",
     ),
     db: AsyncSession = DbSession,
     codegen_input: ConnectorFixInput = Body(..., description="midPoint errors and optional script overrides"),
@@ -75,8 +81,7 @@ async def fix_connector(
 )
 async def get_connector_fix_status(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(
-        ...,
+    object_class: str = entity_name_path(
         alias="objectClass",
         description="Object class whose connector fix status should be returned.",
     ),

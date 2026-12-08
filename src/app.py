@@ -10,6 +10,7 @@ from fastapi import Depends, FastAPI
 
 from src.api.correlation import bind_session_correlation
 from src.api.exception_handlers import register_exception_handlers
+from src.api.request_validation import reject_unknown_parameters
 from src.auth.dependencies import authenticate_request
 from src.config import config
 from src.core import pool
@@ -69,6 +70,7 @@ def create_api() -> FastAPI:
             Depends(bind_session_correlation),
             Depends(authenticate_request),
             Depends(enforce_session_ownership),
+            Depends(reject_unknown_parameters),
         ],
     )
 

@@ -14,7 +14,7 @@ from src.modules.discovery.prompts.prompts import (
     get_discovery_fetch_user_prompt,
 )
 from src.modules.discovery.schema import (
-    CandidateLinksInput,
+    CandidateLinksJobInput,
     CandidateLinksOutput,
 )
 from src.modules.discovery.utils.discovery_helpers import (
@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 
 
 async def discover_candidate_links(
-    app_data: CandidateLinksInput,
+    app_data: CandidateLinksJobInput,
     session_id: Optional[UUID] = None,
     *,
     job_id: UUID,

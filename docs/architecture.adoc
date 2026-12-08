@@ -78,6 +78,49 @@ Below the router, code raises domain errors (`AppError` subclasses) instead of
 `HTTPException`; centralized handlers in `src/api/exception_handlers.py` map
 them to HTTP responses.
 
+== Request validation
+
+Every request under `/api/v1` is validated before the handler runs. An invalid
+request gets `422` with `{"detail": [{"type", "loc", "msg"}]}`. The response
+names the invalid fields and never contains the rejected values.
+
+[cols="1,3", options="header"]
+|===
+| Part | Rule
+
+| JSON body
+| The model extends `StrictRequestModel` (`src/core/schema.py`), which rejects
+  unknown fields. Only the content of `scimContext` and of the `metadata` of a
+  documentation chunk is free.
+
+| Query and multipart
+| `reject_unknown_parameters` (`src/api/request_validation.py`) rejects every
+  query parameter and multipart part that the route does not declare.
+
+| Object class and relation names in the path
+| `entity_name_path` rejects blank names, control characters and names longer
+  than 200 characters.
+
+| `X-Gravitee-Api-Key`
+| Validated by `authenticate_request` (`src/auth/dependencies.py`), which returns
+  `401`.
+|===
+
+Strict models belong only to the HTTP boundary. Models that read stored data, job
+inputs or LLM output ignore unknown fields, because an earlier release may have
+written them. `ScrapeRequest` and `ScrapeJobInput` show the split.
+
+The `PUT` bodies for digester results are in
+`src/modules/digester/schemas/overrides.py`. midPoint restores a session through
+them, and one rejected request stops the restore. They therefore accept every
+result that `GET` returns and everything that midPoint sends, such as a `null`
+method. A new field in a digester result must be added there too.
+
+midPoint sends some fields that have no effect. They are declared as deprecated,
+accepted and ignored. The requests of midPoint are covered by
+`test/unit/api/test_request_validation.py`, the restore of a session by
+`test/integration/application/test_rest_connector_workflow.py`.
+
 == Shared application services
 
 [cols="1,3", options="header"]

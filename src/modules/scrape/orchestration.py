@@ -15,16 +15,16 @@ from uuid import UUID
 from src.database.repositories.session_repository import SessionRepository
 from src.jobs import job_input_reference, persist_job_pointer, schedule_coroutine_job
 from src.modules.scrape import service
-from src.modules.scrape.schema import ScrapeRequest
+from src.modules.scrape.schema import ScrapeJobInput
 from src.shared.job_types import JobType
 from src.shared.session_keys import DISCOVERY, SCRAPE
 
 
 async def resolve_scrape_request(
-    request: ScrapeRequest,
+    request: ScrapeJobInput,
     repo: SessionRepository,
     session_id: UUID,
-) -> ScrapeRequest:
+) -> ScrapeJobInput:
     explicit_input = request.model_dump(by_alias=True, exclude_unset=True)
     explicit_version = explicit_input.get("applicationVersion")
 
@@ -48,7 +48,7 @@ async def schedule_scrape_documentation(
     *,
     repo: SessionRepository,
     session_id: UUID,
-    request: ScrapeRequest,
+    request: ScrapeJobInput,
 ) -> UUID:
     resolved_request = await resolve_scrape_request(request, repo, session_id)
     input_payload = resolved_request.model_dump(by_alias=True)

@@ -11,7 +11,7 @@ from langchain_openai import ChatOpenAI
 from src.core.llm import get_default_llm
 from src.integrations.web import search_web
 from src.modules.discovery.schema import (
-    CandidateLinksInput,
+    CandidateLinksJobInput,
     DiscoveryIntegrationType,
     DiscoverySearchBatch,
     PySearchPrompts,
@@ -302,7 +302,7 @@ def fetch_candidate_links_simplified(
     return response, parsed_prompts, deduped_enriched
 
 
-def resolve_filtering_settings(app_data: CandidateLinksInput) -> tuple[bool, int]:
+def resolve_filtering_settings(app_data: CandidateLinksJobInput) -> tuple[bool, int]:
     """Resolve filtering-related settings from input (with safe defaults)."""
     enable = bool(getattr(app_data, "enable_link_filtering", True))
     max_calls = int(getattr(app_data, "max_filter_llm_calls", 3) or 3)
@@ -311,7 +311,7 @@ def resolve_filtering_settings(app_data: CandidateLinksInput) -> tuple[bool, int
     return enable, max_calls
 
 
-def resolve_ranking_settings(app_data: CandidateLinksInput) -> bool:
+def resolve_ranking_settings(app_data: CandidateLinksJobInput) -> bool:
     """Resolve ranking-related settings from input (with safe defaults)."""
     enable = getattr(app_data, "enable_link_ranking", True)
     if enable is None:
@@ -319,7 +319,7 @@ def resolve_ranking_settings(app_data: CandidateLinksInput) -> bool:
     return bool(enable)
 
 
-def resolve_discovery_models(app_data: CandidateLinksInput) -> tuple[Optional[ChatOpenAI], Optional[ChatOpenAI]]:
+def resolve_discovery_models(app_data: CandidateLinksJobInput) -> tuple[Optional[ChatOpenAI], Optional[ChatOpenAI]]:
     """Return (discovery_model, discovery_parser_model) depending on settings."""
     if app_data.llm_generated_search_query:
         return get_default_llm(), get_default_llm()

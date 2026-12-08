@@ -29,6 +29,12 @@ router = APIRouter()
 async def discover_candidate_links(
     req: CandidateLinksInput,
     session_id: UUID = Path(..., description="Session ID"),
+    skip_cache: bool = Query(
+        False,
+        alias="skipCache",
+        deprecated=True,
+        description="Sent by midPoint. Accepted and ignored; use skipCache in the request body.",
+    ),
     db: AsyncSession = DbSession,
 ):
     """

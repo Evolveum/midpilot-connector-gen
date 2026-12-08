@@ -820,7 +820,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Documentation"
+                "$ref": "#/components/schemas/DocumentationImport"
               }
             }
           }
@@ -939,6 +939,20 @@
               "title": "Session Id"
             },
             "description": "Session ID"
+          },
+          {
+            "name": "skipCache",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Sent by midPoint. Accepted and ignored; use skipCache in the request body.",
+              "deprecated": true,
+              "default": false,
+              "title": "Skipcache"
+            },
+            "description": "Sent by midPoint. Accepted and ignored; use skipCache in the request body.",
+            "deprecated": true
           }
         ],
         "requestBody": {
@@ -1068,6 +1082,20 @@
               "title": "Session Id"
             },
             "description": "Session ID"
+          },
+          {
+            "name": "skipCache",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Sent by midPoint. Accepted and ignored; use skipCache in the request body.",
+              "deprecated": true,
+              "default": false,
+              "title": "Skipcache"
+            },
+            "description": "Sent by midPoint. Accepted and ignored; use skipCache in the request body.",
+            "deprecated": true
           }
         ],
         "requestBody": {
@@ -1369,10 +1397,8 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "Object classes data as JSON",
-                "title": "Object Classes Data"
+                "$ref": "#/components/schemas/ObjectClassesOverride",
+                "description": "Object classes data as JSON"
               }
             }
           }
@@ -1431,6 +1457,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -1493,6 +1522,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -1504,10 +1536,8 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "Object class data as JSON",
-                "title": "Object Class Data"
+                "$ref": "#/components/schemas/ObjectClassDetailOverride",
+                "description": "Object class data as JSON"
               }
             }
           }
@@ -1565,8 +1595,12 @@
             "schema": {
               "type": "string",
               "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
+              "description": "Object class name",
               "title": "Object Class"
-            }
+            },
+            "description": "Object class name"
           },
           {
             "name": "method",
@@ -1611,6 +1645,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -1688,6 +1723,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name (e.g., 'User', 'Group')",
               "title": "Object Class"
             },
@@ -1778,6 +1816,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -1857,6 +1898,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -1868,9 +1912,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "Attributes schema as JSON",
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AttributesOverride"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AttributeMapOverride"
+                  }
+                ],
+                "description": "Attributes as the GET result or as a direct map",
                 "title": "Attributes"
               }
             }
@@ -1930,6 +1980,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -2020,6 +2073,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -2099,6 +2155,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -2110,10 +2169,8 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "Endpoints data as JSON",
-                "title": "Endpoints"
+                "$ref": "#/components/schemas/EndpointsOverride",
+                "description": "Endpoints data as JSON"
               }
             }
           }
@@ -2301,7 +2358,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RelationsResponse",
+                "$ref": "#/components/schemas/RelationsOverride",
                 "description": "Relations data as JSON"
               }
             }
@@ -2490,7 +2547,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ConnectivityEndpointResponse",
+                "$ref": "#/components/schemas/ConnectivityEndpointsOverride",
                 "description": "Connectivity endpoint payload"
               }
             }
@@ -2810,7 +2867,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/InfoResponse",
+                "$ref": "#/components/schemas/InfoOverride",
                 "description": "Info metadata payload as JSON"
               }
             }
@@ -3087,6 +3144,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3129,7 +3189,7 @@
               "schema": {
                 "anyOf": [
                   {
-                    "$ref": "#/components/schemas/CodegenRepairContext"
+                    "$ref": "#/components/schemas/NativeSchemaCodegenInput"
                   },
                   {
                     "type": "null"
@@ -3194,6 +3254,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3273,6 +3336,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3344,6 +3410,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3461,6 +3530,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3550,6 +3622,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3631,6 +3706,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3738,6 +3816,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3817,6 +3898,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3888,6 +3972,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3995,6 +4082,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -4074,6 +4164,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -4145,6 +4238,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -4252,6 +4348,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -4331,6 +4430,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -4402,6 +4504,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Relation name",
               "title": "Relation Name"
             },
@@ -4474,6 +4579,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Relation name",
               "title": "Relation Name"
             },
@@ -4553,6 +4661,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Relation name",
               "title": "Relation Name"
             },
@@ -4624,6 +4735,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class whose generated connector scripts should be fixed.",
               "title": "Objectclass"
             },
@@ -4646,6 +4760,20 @@
               "title": "Apitype"
             },
             "description": "Override the API protocol (REST/SCIM/SQL); falls back to the detected apiType when omitted."
+          },
+          {
+            "name": "skipCache",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Sent by midPoint. Accepted and ignored; a fix is never served from the cache.",
+              "deprecated": true,
+              "default": false,
+              "title": "Skipcache"
+            },
+            "description": "Sent by midPoint. Accepted and ignored; a fix is never served from the cache.",
+            "deprecated": true
           }
         ],
         "requestBody": {
@@ -4713,6 +4841,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class whose connector fix status should be returned.",
               "title": "Objectclass"
             },
@@ -5444,6 +5575,316 @@
         "title": "AttributeJobStatusResponse",
         "description": "Attribute status response with its finished result exposed in OpenAPI."
       },
+      "AttributeMapOverride": {
+        "properties": {
+          "scimContext": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scimcontext"
+          },
+          "sqlContext": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqlContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": {
+          "$ref": "#/components/schemas/AttributeOverride"
+        },
+        "type": "object",
+        "title": "AttributeMapOverride",
+        "description": "Attributes as a direct map. Every key except the two contexts is an attribute name."
+      },
+      "AttributeOverride": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Optional copy of the key in the attribute map."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format"
+          },
+          "mandatory": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mandatory"
+          },
+          "updatable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatable"
+          },
+          "creatable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creatable"
+          },
+          "readable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readable"
+          },
+          "multivalue": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Multivalue"
+          },
+          "returnedByDefault": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returnedbydefault"
+          },
+          "relevantDocumentations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RelevantDocumentationOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevantdocumentations"
+          },
+          "relevant_sequences": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AttributeSequenceOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevant Sequences"
+          },
+          "scimAttribute": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scimattribute",
+            "description": "Source SCIM attribute or path."
+          },
+          "databaseCatalog": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Databasecatalog"
+          },
+          "databaseSchema": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Databaseschema"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table",
+            "description": "Physical table of a SQL attribute."
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column",
+            "description": "Physical column of a SQL attribute."
+          },
+          "primaryKey": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primarykey"
+          },
+          "foreignKey": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqlForeignKey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "databaseType": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Databasetype"
+          },
+          "nullable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nullable"
+          },
+          "unique": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unique"
+          },
+          "generated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated"
+          },
+          "defaultValue": {
+            "title": "Defaultvalue"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AttributeOverride",
+        "description": "Attribute of a REST, SCIM or SQL object class. The key in the attribute map is its name."
+      },
       "AttributeResponse": {
         "properties": {
           "attributes": {
@@ -5486,6 +5927,98 @@
         "title": "AttributeResponse",
         "description": "Attribute map for a specific object class where each key is the property name.\nReturn an empty map when the object class has no properties in the fragment."
       },
+      "AttributeSequenceOverride": {
+        "properties": {
+          "startSequence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startsequence"
+          },
+          "endSequence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endsequence"
+          },
+          "docId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docid"
+          },
+          "chunkId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunkid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AttributeSequenceOverride",
+        "description": "Part of a documentation chunk that describes an attribute."
+      },
+      "AttributesOverride": {
+        "properties": {
+          "attributes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AttributeOverride"
+            },
+            "type": "object",
+            "title": "Attributes"
+          },
+          "scimContext": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scimcontext"
+          },
+          "sqlContext": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqlContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "attributes"
+        ],
+        "title": "AttributesOverride",
+        "description": "Attributes in the shape of the GET result."
+      },
       "AuthorizationCodegenInput": {
         "properties": {
           "midpointErrors": {
@@ -5516,24 +6049,80 @@
             "minItems": 1,
             "title": "Preferredauthorizations",
             "description": "Required user-selected authentication/authorization methods used to focus code generation."
+          },
+          "preferredEndpoints": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferredendpoints",
+            "description": "Sent by midPoint with every codegen request. Accepted and ignored here.",
+            "deprecated": true
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "preferredAuthorizations"
         ],
         "title": "AuthorizationCodegenInput"
       },
-      "BaseAPIEndpoint": {
+      "AvailabilityOverride": {
+        "properties": {
+          "baseApiEndpoint": {
+            "items": {
+              "$ref": "#/components/schemas/BaseApiEndpointOverride"
+            },
+            "type": "array",
+            "title": "Baseapiendpoint"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProtocolAvailability",
+            "default": "unknown"
+          },
+          "requiredPlan": {
+            "type": "string",
+            "title": "Requiredplan",
+            "default": ""
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/DetectionSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "default": 1.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AvailabilityOverride",
+        "description": "REST or SCIM connectivity info."
+      },
+      "BaseApiEndpointOverride": {
         "properties": {
           "uri": {
             "type": "string",
             "title": "Uri",
-            "description": "Base URL or URI template to call the API (e.g., https://host/api/v1)."
+            "description": "Base URL or URI template of the API."
           },
           "type": {
             "$ref": "#/components/schemas/EndpointType",
-            "description": "'constant' if same for all deployments; 'dynamic' if varies per tenant/installation; empty string when unknown.",
+            "description": "'constant' if same for all deployments, 'dynamic' if not, empty when unknown.",
             "default": ""
           },
           "apiType": {
@@ -5545,15 +6134,16 @@
                 "type": "null"
               }
             ],
-            "description": "Explicit HTTP protocol this base endpoint serves: 'rest' or 'scim'. When omitted, merge logic routes the endpoint from the session-level apiType; not serialized (the block already implies the protocol)."
+            "description": "Accepted and ignored. The block gives the protocol.",
+            "deprecated": true
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "uri"
         ],
-        "title": "BaseAPIEndpoint",
-        "description": "Base API endpoint for the product. Distinguishes constant vs tenant-specific (dynamic)\nURLs, and which HTTP protocol (REST/SCIM) the endpoint serves."
+        "title": "BaseApiEndpointOverride"
       },
       "BaseProgress": {
         "properties": {
@@ -5688,28 +6278,36 @@
           },
           "maxResultsPerQuery": {
             "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
             "title": "Maxresultsperquery",
-            "description": "How many results to fetch per query (per backend)",
+            "description": "How many results to fetch per query and backend (allowed range: 1-50)",
             "default": 10
           },
           "maxCandidateLinks": {
             "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
             "title": "Maxcandidatelinks",
-            "description": "Max number of candidate links to return after ranking/selection",
+            "description": "Max number of candidate links to return after ranking/selection (allowed range: 0-100, 0 = no limit)",
             "default": 10
           },
           "maxFilterLlmCalls": {
             "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
             "title": "Maxfilterllmcalls",
-            "description": "Maximum number of LLM calls for filtering irrelevant links",
+            "description": "Maximum number of LLM calls for filtering irrelevant links (allowed range: 1-20)",
             "default": 3
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "applicationName"
         ],
-        "title": "CandidateLinksInput"
+        "title": "CandidateLinksInput",
+        "description": "Request body to start the discovery job."
       },
       "CodegenOperationInput": {
         "properties": {
@@ -5742,48 +6340,21 @@
             "description": "Optional user-provided preferred endpoints used to focus code generation."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "title": "CodegenOperationInput"
       },
-      "CodegenRepairContext": {
-        "properties": {
-          "midpointErrors": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Midpointerrors",
-            "description": "midPoint runtime or validation errors returned for the current script."
-          },
-          "currentScript": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Currentscript",
-            "description": "Current user-edited connector code (declarative YAML or Groovy) to repair."
-          }
-        },
-        "type": "object",
-        "title": "CodegenRepairContext"
+      "ConfidenceLevel": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "ConfidenceLevel"
       },
-      "ConnectivityEndpointInfo": {
+      "ConnectivityEndpointOverride": {
         "properties": {
-          "relevantDocumentations": {
-            "items": {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "type": "object"
-            },
-            "type": "array",
-            "title": "Relevantdocumentations",
-            "description": "List of chunks that contain evidence for this entity. Each entry is serialized as 'docId' and 'chunkId' UUID strings. This field is populated automatically by the system and should NOT be filled by the LLM."
-          },
           "path": {
             "type": "string",
             "title": "Path",
@@ -5833,31 +6404,42 @@
             ],
             "title": "Requiresauth",
             "description": "Whether the endpoint requires configured authentication according to documentation."
+          },
+          "relevantDocumentations": {
+            "items": {
+              "$ref": "#/components/schemas/RelevantDocumentationOverride"
+            },
+            "type": "array",
+            "title": "Relevantdocumentations"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "path",
           "method",
           "description"
         ],
-        "title": "ConnectivityEndpointInfo",
-        "description": "Final API/session metadata for the endpoint selected for connectivity testing.\nAdds system-populated evidence chunk references."
+        "title": "ConnectivityEndpointOverride",
+        "description": "Endpoint for the connectivity test."
       },
-      "ConnectivityEndpointResponse": {
+      "ConnectivityEndpointsOverride": {
         "properties": {
           "endpoints": {
             "items": {
-              "$ref": "#/components/schemas/ConnectivityEndpointInfo"
+              "$ref": "#/components/schemas/ConnectivityEndpointOverride"
             },
             "type": "array",
             "title": "Endpoints",
-            "description": "Ranked list of documented endpoints for connectivity checks, most suitable first."
+            "description": "Endpoints for the connectivity test, most suitable first."
           }
         },
+        "additionalProperties": false,
         "type": "object",
-        "title": "ConnectivityEndpointResponse",
-        "description": "Ranked list of endpoints for testing connectivity between midPoint connector generator and the target application.\nEmpty list when no suitable endpoint is documented. First endpoint is the most suitable."
+        "required": [
+          "endpoints"
+        ],
+        "title": "ConnectivityEndpointsOverride"
       },
       "ConnectorCodeInput": {
         "properties": {
@@ -5867,6 +6449,7 @@
             "description": "Connector code: declarative YAML or Groovy."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "code"
@@ -5894,6 +6477,7 @@
             "description": "Optional user-edited scripts of the selected object class that replace the stored ones as input to the fix. The session is only updated if the fix succeeds."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "midpointErrors"
@@ -5914,6 +6498,7 @@
             "description": "Connector code (declarative YAML or Groovy) to use instead of the stored one. It may fail local validation: the fix receives its validation errors and repairs them."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "operationKey",
@@ -5987,7 +6572,7 @@
         "additionalProperties": true,
         "type": "object",
         "title": "Documentation",
-        "description": "API model for one logical document containing all its chunks.\n\n``extra=\"allow\"`` keeps any unexpected top-level keys accessible via\n``model_extra`` instead of silently dropping them, so the import endpoint can\nlog when a caller sends a payload that does not match this schema (e.g. a\nconndev object-class/schema document rather than a ``chunks`` bundle)."
+        "description": "API model for one logical document containing all its chunks."
       },
       "DocumentationChunk": {
         "properties": {
@@ -6061,6 +6646,85 @@
         "title": "DocumentationChunk",
         "description": "API model for one documentation chunk payload."
       },
+      "DocumentationChunkImport": {
+        "properties": {
+          "chunkId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Chunkid",
+            "description": "Unique identifier for the documentation chunk"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "scraper",
+              "upload"
+            ],
+            "title": "Source",
+            "description": "Source type"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "Scraped URL or upload file URI"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary",
+            "description": "Chunk summary"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "description": "Chunk full text"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata",
+            "description": "Chunk metadata; accepts the GUI-facing '@metadata' key too"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat",
+            "description": "Creation timestamp (ISO 8601)"
+          },
+          "scrapeJobIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Scrapejobids",
+            "description": "Job IDs used for caching/reference"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "chunkId",
+          "source",
+          "content",
+          "createdAt"
+        ],
+        "title": "DocumentationChunkImport",
+        "description": "One chunk of a document to import, in the shape of the documentation export."
+      },
       "DocumentationEndpoint": {
         "properties": {
           "method": {
@@ -6078,6 +6742,35 @@
         ],
         "title": "DocumentationEndpoint"
       },
+      "DocumentationImport": {
+        "properties": {
+          "docId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docid",
+            "description": "Document identifier. Must match the path when present."
+          },
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentationChunkImport"
+            },
+            "type": "array",
+            "title": "Chunks",
+            "description": "All chunks of the document. At least one is required."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DocumentationImport",
+        "description": "Request body to import one document with all its chunks."
+      },
       "EndpointMethod": {
         "type": "string",
         "enum": [
@@ -6089,6 +6782,196 @@
         ],
         "title": "EndpointMethod"
       },
+      "EndpointOverride": {
+        "properties": {
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method",
+            "description": "HTTP method in any case: GET, POST, PUT, PATCH, DELETE, HEAD."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "responseContentType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsecontenttype"
+          },
+          "requestContentType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestcontenttype"
+          },
+          "suggestedUse": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "create",
+                    "update",
+                    "delete",
+                    "getById",
+                    "getAll",
+                    "list",
+                    "search",
+                    "activate",
+                    "deactivate"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggesteduse"
+          },
+          "parameters": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EndpointParameterOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameters"
+          },
+          "relevantDocumentations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RelevantDocumentationOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevantdocumentations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "method"
+        ],
+        "title": "EndpointOverride",
+        "description": "Endpoint of an object class. ``path`` and ``method`` are mandatory, but midPoint can send them as null."
+      },
+      "EndpointParameterOverride": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "location": {
+            "type": "string",
+            "enum": [
+              "path",
+              "query",
+              "header"
+            ],
+            "title": "Location"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "default": false
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "allowedValues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowedvalues"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "location",
+          "type"
+        ],
+        "title": "EndpointParameterOverride",
+        "description": "Structured parameter of an endpoint."
+      },
       "EndpointType": {
         "type": "string",
         "enum": [
@@ -6097,6 +6980,33 @@
           ""
         ],
         "title": "EndpointType"
+      },
+      "EndpointsOverride": {
+        "properties": {
+          "endpoints": {
+            "items": {
+              "$ref": "#/components/schemas/EndpointOverride"
+            },
+            "type": "array",
+            "title": "Endpoints"
+          },
+          "scimCapabilities": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScimCapabilitiesOverride"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "endpoints"
+        ],
+        "title": "EndpointsOverride"
       },
       "GenerationIntent": {
         "type": "string",
@@ -6121,7 +7031,7 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
-      "InfoMetadata": {
+      "InfoMetadataOverride": {
         "properties": {
           "name": {
             "type": "string",
@@ -6154,43 +7064,43 @@
             },
             "type": "array",
             "title": "Apitype",
-            "description": "API technology types. Allowed values: REST, SCIM, SQL. OpenAPI/Swagger should be normalized to REST."
+            "description": "API types in any case: rest, openapi, swagger, scim, sql, db."
           },
           "restAvailability": {
-            "$ref": "#/components/schemas/RestAvailabilityInfo",
-            "description": "REST connectivity info (base endpoints). Empty when REST is not detected."
+            "$ref": "#/components/schemas/AvailabilityOverride"
           },
           "scimAvailability": {
-            "$ref": "#/components/schemas/ScimAvailabilityInfo",
-            "description": "SCIM connectivity info and availability advisory. Empty/unknown when SCIM is not detected."
+            "$ref": "#/components/schemas/AvailabilityOverride"
           },
           "sqlAvailability": {
-            "$ref": "#/components/schemas/SqlAvailabilityInfo",
-            "description": "SQL connectivity info (database name). Empty when the integration is not SQL."
+            "$ref": "#/components/schemas/SqlAvailabilityOverride"
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "title": "InfoMetadata",
-        "description": "Final high-level product and API metadata, including the detected ``apiType``.\n\nThis is the stored/returned payload. ``apiType`` is filled by the dedicated detection\npipeline and merged in by the service layer, not by chunk extraction. Connectivity\ndetails are grouped into protocol-specific availability blocks. All three blocks are\nalways present; irrelevant blocks are returned empty rather than dropped, so the payload\nshape is stable regardless of the detected ``apiType``."
+        "title": "InfoMetadataOverride",
+        "description": "Application and API metadata."
       },
-      "InfoResponse": {
+      "InfoOverride": {
         "properties": {
           "infoMetadata": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/InfoMetadata"
+                "$ref": "#/components/schemas/InfoMetadataOverride"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "High-level application and API metadata if discovered in the documentations. Null when unavailable."
+            "description": "Application and API metadata. Null removes the stored metadata."
           }
         },
+        "additionalProperties": false,
         "type": "object",
-        "title": "InfoResponse",
-        "description": "Container for high-level API metadata. Return null/empty fields when unknown.\nUse the alias 'InfoMetadata' for serialization if needed."
+        "required": [
+          "infoMetadata"
+        ],
+        "title": "InfoOverride"
       },
       "IterationProgress": {
         "properties": {
@@ -6602,6 +7512,360 @@
         "type": "object",
         "title": "MultiDocProgress"
       },
+      "NativeSchemaCodegenInput": {
+        "properties": {
+          "midpointErrors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Midpointerrors",
+            "description": "midPoint runtime or validation errors returned for the current script."
+          },
+          "currentScript": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentscript",
+            "description": "Current user-edited connector code (declarative YAML or Groovy) to repair."
+          },
+          "preferredEndpoints": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferredendpoints",
+            "description": "Sent by midPoint with every codegen request. Accepted and ignored here.",
+            "deprecated": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "NativeSchemaCodegenInput",
+        "description": "Request body for generating a native schema."
+      },
+      "ObjectClassDetailOverride": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "superclass": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superclass"
+          },
+          "abstract": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abstract"
+          },
+          "embedded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedded"
+          },
+          "relevant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelevantLevel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Text 'true', 'false' or 'maybe'."
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfidenceLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relevantDocumentations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RelevantDocumentationOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevantdocumentations"
+          },
+          "attributes": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/AttributeOverride"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attributes"
+          },
+          "endpoints": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EndpointOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endpoints"
+          },
+          "scimContext": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scimcontext"
+          },
+          "sqlContext": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqlContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ObjectClassDetailOverride",
+        "description": "One object class in the shape of the GET result. The name in the path is the one that is stored."
+      },
+      "ObjectClassOverride": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "superclass": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superclass"
+          },
+          "abstract": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abstract"
+          },
+          "embedded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedded"
+          },
+          "relevant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelevantLevel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Text 'true', 'false' or 'maybe'."
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfidenceLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relevantDocumentations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RelevantDocumentationOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevantdocumentations"
+          },
+          "attributes": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/AttributeOverride"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attributes"
+          },
+          "endpoints": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EndpointOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endpoints"
+          },
+          "scimContext": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scimcontext"
+          },
+          "sqlContext": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqlContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ObjectClassOverride"
+      },
+      "ObjectClassesOverride": {
+        "properties": {
+          "objectClasses": {
+            "items": {
+              "$ref": "#/components/schemas/ObjectClassOverride"
+            },
+            "type": "array",
+            "title": "Objectclasses"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "objectClasses"
+        ],
+        "title": "ObjectClassesOverride"
+      },
       "PreferredAuthorizationPayload": {
         "properties": {
           "name": {
@@ -6627,6 +7891,7 @@
             "description": "Optional extracted implementation notes."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "name",
@@ -6639,7 +7904,7 @@
           "method": {
             "type": "string",
             "title": "Method",
-            "description": "HTTP method of the preferred endpoint."
+            "description": "HTTP method of the preferred endpoint, in any case: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS."
           },
           "path": {
             "type": "string",
@@ -6647,6 +7912,7 @@
             "description": "Path of the preferred endpoint."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "method",
@@ -6690,7 +7956,7 @@
         ],
         "title": "ReadinessStatus"
       },
-      "RelationRecord": {
+      "RelationOverride": {
         "properties": {
           "name": {
             "type": "string",
@@ -6745,6 +8011,7 @@
             "default": ""
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "name",
@@ -6752,23 +8019,25 @@
           "subject",
           "object"
         ],
-        "title": "RelationRecord",
-        "description": "Relationship between two object classes discovered in the schema."
+        "title": "RelationOverride",
+        "description": "Relation between two object classes."
       },
-      "RelationsResponse": {
+      "RelationsOverride": {
         "properties": {
           "relations": {
             "items": {
-              "$ref": "#/components/schemas/RelationRecord"
+              "$ref": "#/components/schemas/RelationOverride"
             },
             "type": "array",
-            "title": "Relations",
-            "description": "List of discovered relations with normalized class names and supporting fields."
+            "title": "Relations"
           }
         },
+        "additionalProperties": false,
         "type": "object",
-        "title": "RelationsResponse",
-        "description": "Container for relation records extracted from a schema fragment. Return an empty list when none qualify."
+        "required": [
+          "relations"
+        ],
+        "title": "RelationsOverride"
       },
       "RelevantDocumentationItem": {
         "properties": {
@@ -6849,6 +8118,46 @@
         "title": "RelevantDocumentationItem",
         "description": "Stored source chunk and its document metadata, suitable for read-only display."
       },
+      "RelevantDocumentationOverride": {
+        "properties": {
+          "docId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docid"
+          },
+          "chunkId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunkid"
+          },
+          "relevantSequence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelevantSequenceOverride"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RelevantDocumentationOverride",
+        "description": "Reference to a documentation chunk. A reference to an unknown chunk is not stored."
+      },
       "RelevantDocumentationResponse": {
         "properties": {
           "objectClass": {
@@ -6893,99 +8202,288 @@
         ],
         "title": "RelevantDocumentationResponse"
       },
-      "RestAvailabilityInfo": {
-        "properties": {
-          "baseApiEndpoint": {
-            "items": {
-              "$ref": "#/components/schemas/BaseAPIEndpoint"
-            },
-            "type": "array",
-            "title": "Baseapiendpoint",
-            "description": "Base endpoints/URI templates with their constant/dynamic and REST/SCIM classification."
-          },
-          "status": {
-            "$ref": "#/components/schemas/ProtocolAvailability",
-            "description": "REST availability: 'available', 'paid', or 'unknown'.",
-            "default": "unknown"
-          },
-          "requiredPlan": {
-            "type": "string",
-            "title": "Requiredplan",
-            "description": "Plan/tier required when status is 'paid' (e.g. 'Enterprise'); empty when unknown.",
-            "default": ""
-          },
-          "sources": {
-            "items": {
-              "$ref": "#/components/schemas/DetectionSource"
-            },
-            "type": "array",
-            "title": "Sources",
-            "description": "Signals that confirmed REST: documentation, knowledge_of_llm, web_search."
-          },
-          "confidence": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "Confidence",
-            "description": "Confidence in [0, 1]. Placeholder default until derived from signal agreement.",
-            "default": 1.0
-          }
-        },
-        "type": "object",
-        "title": "RestAvailabilityInfo",
-        "description": "REST-specific connectivity info and availability advisory.\n\nCarries the base endpoint(s) classified as REST plus an advisory about whether the REST\nAPI is generally usable: a product may expose a REST/OpenAPI API yet gate it behind a\npaid/enterprise/partner plan. Aggregated from the documentation-free REST signals (LLM\nknowledge, web search) and the per-chunk documentation apiType. Always present on the\nfinal payload (empty/unknown when REST was not detected)."
+      "RelevantLevel": {
+        "type": "string",
+        "enum": [
+          "true",
+          "false",
+          "maybe"
+        ],
+        "title": "RelevantLevel"
       },
-      "ScimAvailabilityInfo": {
+      "RelevantSequenceOverride": {
         "properties": {
-          "baseApiEndpoint": {
-            "items": {
-              "$ref": "#/components/schemas/BaseAPIEndpoint"
-            },
-            "type": "array",
-            "title": "Baseapiendpoint",
-            "description": "Base endpoints/URI templates with their constant/dynamic and REST/SCIM classification."
+          "startSequence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startsequence"
           },
-          "status": {
-            "$ref": "#/components/schemas/ProtocolAvailability",
-            "description": "SCIM availability: 'available', 'paid', or 'unknown'.",
-            "default": "unknown"
-          },
-          "requiredPlan": {
-            "type": "string",
-            "title": "Requiredplan",
-            "description": "Plan/tier required when status is 'paid' (e.g. 'Enterprise'); empty when unknown.",
-            "default": ""
-          },
-          "sources": {
-            "items": {
-              "$ref": "#/components/schemas/DetectionSource"
-            },
-            "type": "array",
-            "title": "Sources",
-            "description": "Signals that confirmed SCIM: scim_cloud, documentation, knowledge, web_search."
-          },
-          "confidence": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "Confidence",
-            "description": "Confidence in [0, 1]. Placeholder default until derived from signal agreement.",
-            "default": 1.0
+          "endSequence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endsequence"
           }
         },
+        "additionalProperties": false,
         "type": "object",
-        "title": "ScimAvailabilityInfo",
-        "description": "SCIM-specific connectivity info and advisory availability.\n\nCarries the SCIM base endpoint(s) plus an advisory about whether SCIM is generally\nusable: SCIM may exist for a product yet require a paid/enterprise plan the customer\nmight not have. Aggregated from the documentation-free SCIM signals. Always present on\nthe final payload (empty/unknown when SCIM was not detected)."
+        "title": "RelevantSequenceOverride"
+      },
+      "ScimAuthenticationSchemeOverride": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "specUri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specuri"
+          },
+          "documentationUri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documentationuri"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "primary": {
+            "type": "boolean",
+            "title": "Primary",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "ScimAuthenticationSchemeOverride"
+      },
+      "ScimBulkFeatureOverride": {
+        "properties": {
+          "supported": {
+            "type": "boolean",
+            "title": "Supported"
+          },
+          "maxOperations": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxoperations"
+          },
+          "maxPayloadSize": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxpayloadsize"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "supported"
+        ],
+        "title": "ScimBulkFeatureOverride"
+      },
+      "ScimCapabilitiesOverride": {
+        "properties": {
+          "schemas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Schemas"
+          },
+          "documentationUri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documentationuri"
+          },
+          "patch": {
+            "$ref": "#/components/schemas/ScimSupportedFeatureOverride"
+          },
+          "bulk": {
+            "$ref": "#/components/schemas/ScimBulkFeatureOverride"
+          },
+          "filter": {
+            "$ref": "#/components/schemas/ScimFilterFeatureOverride"
+          },
+          "changePassword": {
+            "$ref": "#/components/schemas/ScimSupportedFeatureOverride"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/ScimSupportedFeatureOverride"
+          },
+          "etag": {
+            "$ref": "#/components/schemas/ScimSupportedFeatureOverride"
+          },
+          "authenticationSchemes": {
+            "items": {
+              "$ref": "#/components/schemas/ScimAuthenticationSchemeOverride"
+            },
+            "type": "array",
+            "title": "Authenticationschemes"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScimServiceProviderMetaOverride"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schemas",
+          "patch",
+          "bulk",
+          "filter",
+          "changePassword",
+          "sort",
+          "etag"
+        ],
+        "title": "ScimCapabilitiesOverride",
+        "description": "SCIM service-provider capabilities as returned with the endpoints."
+      },
+      "ScimFilterFeatureOverride": {
+        "properties": {
+          "supported": {
+            "type": "boolean",
+            "title": "Supported"
+          },
+          "maxResults": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxresults"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "supported"
+        ],
+        "title": "ScimFilterFeatureOverride"
+      },
+      "ScimServiceProviderMetaOverride": {
+        "properties": {
+          "resourceType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resourcetype"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ScimServiceProviderMetaOverride"
+      },
+      "ScimSupportedFeatureOverride": {
+        "properties": {
+          "supported": {
+            "type": "boolean",
+            "title": "Supported"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "supported"
+        ],
+        "title": "ScimSupportedFeatureOverride"
       },
       "ScrapeRequest": {
         "properties": {
           "starterLinks": {
             "items": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^\\s*[hH][tT][tT][pP][sS]?://\\S"
             },
             "type": "array",
             "title": "Starterlinks",
-            "description": "Initial URLs to scrape"
+            "description": "Initial http or https URLs to scrape"
           },
           "applicationName": {
             "type": "string",
@@ -7003,15 +8501,84 @@
             "title": "Skipcache",
             "description": "Whether to skip already processed data from a different session when scraper input is the same.",
             "default": false
+          },
+          "trustedDomains": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trusteddomains",
+            "description": "Sent by midPoint 4.11 and later. Accepted and ignored.",
+            "deprecated": true
+          },
+          "maxScraperIterations": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxscraperiterations",
+            "description": "Sent by midPoint 4.11 and later. Accepted and ignored.",
+            "deprecated": true
+          },
+          "runParts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runparts",
+            "description": "Sent by midPoint 4.11 and later. Accepted and ignored.",
+            "deprecated": true
+          },
+          "scraperUrlSelectMethod": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scraperurlselectmethod",
+            "description": "Sent by midPoint 4.11 and later. Accepted and ignored.",
+            "deprecated": true
+          },
+          "returnFulltext": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returnfulltext",
+            "description": "Sent by midPoint 4.11 and later. Accepted and ignored.",
+            "deprecated": true
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "starterLinks",
           "applicationName"
         ],
         "title": "ScrapeRequest",
-        "description": "Input payload to start the scrape job."
+        "description": "Request body to start the scrape job.\n\nThe ignored fields are excluded from dumps, so they change neither the stored job\ninput nor its cache identity."
       },
       "SearchIntent": {
         "type": "string",
@@ -7044,7 +8611,7 @@
         "title": "SessionCreateResponse",
         "description": "Response model for session creation."
       },
-      "SqlAvailabilityInfo": {
+      "SqlAvailabilityOverride": {
         "properties": {
           "databaseName": {
             "type": "string",
@@ -7053,9 +8620,10 @@
             "default": ""
           }
         },
+        "additionalProperties": false,
         "type": "object",
-        "title": "SqlAvailabilityInfo",
-        "description": "SQL-specific connectivity info: the target database/schema name.\n\nAlways present on the final payload (empty when the integration is not SQL)."
+        "title": "SqlAvailabilityOverride",
+        "description": "SQL connectivity info."
       },
       "SqlConnectorAttribute": {
         "properties": {

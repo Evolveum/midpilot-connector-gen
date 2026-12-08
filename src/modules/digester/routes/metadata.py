@@ -15,7 +15,7 @@ from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
 from src.jobs.schema import JobCreateResponse, JobStatusMultiDocResponse
 from src.modules.digester import orchestration, results
-from src.modules.digester.schemas import InfoResponse
+from src.modules.digester.schemas import InfoOverride, InfoResponse
 from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.session_keys import METADATA
 
@@ -80,7 +80,7 @@ async def get_metadata_status(
 )
 async def restore_metadata(
     session_id: UUID = Path(..., description="Session ID"),
-    metadata: InfoResponse = Body(..., description="Info metadata payload as JSON"),
+    metadata: InfoOverride = Body(..., description="Info metadata payload as JSON"),
     db: AsyncSession = DbSession,
 ):
     """

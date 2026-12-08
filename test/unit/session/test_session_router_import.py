@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from src.session.errors import DocumentationImportConflictError, InvalidDocumentationImportError
 from src.session.routes import documentation
-from src.session.schema import Documentation
+from src.session.schema import DocumentationImport
 
 
 def _chunk_payload(chunk_id) -> dict:
@@ -39,7 +39,7 @@ def _duplicate_chunks_payload(_documentation_id) -> dict:
             "Duplicate chunkId in import payload",
         ),
         (
-            lambda documentation_id: {"schemas": [{"name": "User"}]},
+            lambda documentation_id: {},
             "non-empty 'chunks' field",
         ),
         (
@@ -55,7 +55,7 @@ async def test_import_documentation_raises_domain_error_before_deleting_existing
 ) -> None:
     session_id = uuid4()
     documentation_id = uuid4()
-    document = Documentation.model_validate(payload_factory(documentation_id))
+    document = DocumentationImport.model_validate(payload_factory(documentation_id))
 
     session_repo = MagicMock()
     session_repo.session_exists = AsyncMock(return_value=True)
@@ -82,7 +82,7 @@ async def test_import_documentation_conflict_does_not_leak_database_message() ->
     """A unique-constraint collision must surface as a domain 409, not as driver text."""
     session_id = uuid4()
     documentation_id = uuid4()
-    document = Documentation.model_validate({"chunks": [_chunk_payload(uuid4())]})
+    document = DocumentationImport.model_validate({"chunks": [_chunk_payload(uuid4())]})
 
     driver_message = (
         'duplicate key value violates unique constraint "documentation_chunks_pkey"\n'

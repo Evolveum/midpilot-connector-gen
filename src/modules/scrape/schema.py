@@ -2,23 +2,29 @@
 #
 # Licensed under the EUPL-1.2 or later.
 
-from typing import List
+from typing import Annotated, List
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
-from src.core.schema import CamelCaseModel
+from src.core.schema import CamelCaseModel, StrictRequestModel
 from src.session.schema import Documentation
 
 __all__ = [
     "RelevantLinks",
+    "ScrapeJobInput",
     "ScrapeRequest",
     "ScrapeResult",
 ]
 
 
-class ScrapeRequest(CamelCaseModel):
+HttpLink = Annotated[str, StringConstraints(pattern=r"^\s*[hH][tT][tT][pP][sS]?://\S")]
+
+_IGNORED = "Sent by midPoint 4.11 and later. Accepted and ignored."
+
+
+class ScrapeJobInput(CamelCaseModel):
     """
-    Input payload to start the scrape job.
+    Input of the scrape job, also as stored by earlier releases.
     """
 
     starter_links: List[str] = Field(..., description="Initial URLs to scrape")
@@ -31,6 +37,23 @@ class ScrapeRequest(CamelCaseModel):
         False,
         description="Whether to skip already processed data from a different session when scraper input is the same.",
     )
+
+
+class ScrapeRequest(StrictRequestModel, ScrapeJobInput):
+    """
+    Request body to start the scrape job.
+
+    The ignored fields are excluded from dumps, so they change neither the stored job
+    input nor its cache identity.
+    """
+
+    starter_links: List[HttpLink] = Field(..., description="Initial http or https URLs to scrape")
+
+    trusted_domains: List[str] | None = Field(default=None, exclude=True, deprecated=True, description=_IGNORED)
+    max_scraper_iterations: int | None = Field(default=None, exclude=True, deprecated=True, description=_IGNORED)
+    run_parts: str | None = Field(default=None, exclude=True, deprecated=True, description=_IGNORED)
+    scraper_url_select_method: str | None = Field(default=None, exclude=True, deprecated=True, description=_IGNORED)
+    return_fulltext: bool | None = Field(default=None, exclude=True, deprecated=True, description=_IGNORED)
 
 
 class ScrapeResult(CamelCaseModel):

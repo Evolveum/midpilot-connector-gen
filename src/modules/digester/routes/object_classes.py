@@ -10,12 +10,13 @@ from uuid import UUID
 from fastapi import APIRouter, Body, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.api.request_validation import entity_name_path
 from src.api.responses import build_typed_job_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
 from src.jobs.schema import JobCreateResponse, JobStatusMultiDocResponse
 from src.modules.digester import orchestration, results
-from src.modules.digester.schemas import ObjectClassesResponse
+from src.modules.digester.schemas import ObjectClassDetailOverride, ObjectClassesOverride, ObjectClassesResponse
 from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.enums import ApiType, GenerationIntent
 from src.shared.session_keys import OBJECT_CLASSES
@@ -104,7 +105,7 @@ async def get_object_classes_status(
 )
 async def get_specific_object_class(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     db: AsyncSession = DbSession,
 ):
     """
@@ -123,7 +124,7 @@ async def get_specific_object_class(
 )
 async def upload_all_object_classes(
     session_id: UUID = Path(..., description="Session ID"),
-    object_classes_data: Dict[str, Any] = Body(..., description="Object classes data as JSON"),
+    object_classes_data: ObjectClassesOverride = Body(..., description="Object classes data as JSON"),
     db: AsyncSession = DbSession,
 ):
     """
@@ -134,7 +135,8 @@ async def upload_all_object_classes(
     repo = SessionRepository(db)
     await ensure_session_exists(repo, session_id)
 
-    await results.store_object_classes(db, repo, session_id, object_classes_data)
+    payload = object_classes_data.model_dump(by_alias=True, exclude_unset=True, mode="json")
+    await results.store_object_classes(db, repo, session_id, payload)
 
     return {
         "message": "All object classes uploaded successfully",
@@ -148,8 +150,8 @@ async def upload_all_object_classes(
 )
 async def upload_one_object_class(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
-    object_class_data: Dict[str, Any] = Body(..., description="Object class data as JSON"),
+    object_class: str = entity_name_path(description="Object class name"),
+    object_class_data: ObjectClassDetailOverride = Body(..., description="Object class data as JSON"),
     db: AsyncSession = DbSession,
 ):
     """
@@ -160,7 +162,8 @@ async def upload_one_object_class(
     repo = SessionRepository(db)
     await ensure_session_exists(repo, session_id)
 
-    updated = await results.upsert_object_class_in_session(db, repo, session_id, object_class, object_class_data)
+    payload = object_class_data.model_dump(by_alias=True, exclude_unset=True, mode="json")
+    updated = await results.upsert_object_class_in_session(db, repo, session_id, object_class, payload)
 
     return {
         "message": f"Object class '{object_class}' {'updated' if updated else 'added'} successfully",

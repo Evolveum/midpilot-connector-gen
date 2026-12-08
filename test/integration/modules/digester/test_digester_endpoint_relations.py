@@ -14,7 +14,7 @@ from src.app import create_api
 from src.core.db import get_db
 from src.modules.digester.errors import ObjectClassesNotFoundError
 from src.modules.digester.routes.relations import extract_relations, get_relations_status, override_relations
-from src.modules.digester.schemas import RelationsResponse
+from src.modules.digester.schemas import RelationsOverride, RelationsResponse
 from src.shared.enums import JobStatus
 
 
@@ -125,7 +125,7 @@ async def test_override_relations_success():
     mock_repo.session_exists = AsyncMock(return_value=True)
     mock_repo.update_session = AsyncMock()
 
-    relations_payload = RelationsResponse.model_validate(
+    relations_payload = RelationsOverride.model_validate(
         {
             "relations": [
                 {

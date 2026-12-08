@@ -10,6 +10,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.api.request_validation import entity_name_path
 from src.api.responses import build_multi_doc_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
@@ -31,7 +32,7 @@ router = APIRouter(tags=["Codegen: Relations"])
 )
 async def generate_relation_code(
     session_id: UUID = Path(..., description="Session ID"),
-    relation_name: str = Path(..., description="Relation name"),
+    relation_name: str = entity_name_path(description="Relation name"),
     skip_cache: bool = Query(False, alias="skipCache", description="Whether to skip cached data for generation"),
     db: AsyncSession = DbSession,
 ):
@@ -59,7 +60,7 @@ async def generate_relation_code(
 )
 async def get_relation_code_status(
     session_id: UUID = Path(..., description="Session ID"),
-    relation_name: str = Path(..., description="Relation name"),
+    relation_name: str = entity_name_path(description="Relation name"),
     jobId: Optional[UUID] = Query(None, description="Job ID (optional)"),
     db: AsyncSession = DbSession,
 ):
@@ -87,7 +88,7 @@ async def get_relation_code_status(
 )
 async def override_relation_code(
     session_id: UUID = Path(..., description="Session ID"),
-    relation_name: str = Path(..., description="Relation name"),
+    relation_name: str = entity_name_path(description="Relation name"),
     relation_code: GroovyCodePayload = Depends(validated_connector_code),
     db: AsyncSession = DbSession,
 ):

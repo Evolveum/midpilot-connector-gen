@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from src.core.schema import CamelCaseModel
+from src.core.schema import CamelCaseModel, StrictRequestModel
 from src.integrations.web import SearchResult
 
 DiscoveryIntegrationType = Literal["scim", "rest", "dummy"]
@@ -22,7 +22,9 @@ class RankedLinks(BaseModel):
     links: List[str] = Field(description="List of links ordered from most relevant to least relevant")
 
 
-class CandidateLinksInput(CamelCaseModel):
+class CandidateLinksJobInput(CamelCaseModel):
+    """Input of the discovery job, also as stored by earlier releases."""
+
     @field_validator("integration_type", mode="before")
     @classmethod
     def normalize_integration_type(cls, value: Any) -> str:
@@ -80,6 +82,29 @@ class CandidateLinksInput(CamelCaseModel):
     max_filter_llm_calls: int = Field(
         default=3,
         description="Maximum number of LLM calls for filtering irrelevant links",
+    )
+
+
+class CandidateLinksInput(StrictRequestModel, CandidateLinksJobInput):
+    """Request body to start the discovery job."""
+
+    max_results_per_query: int = Field(
+        default=10,
+        ge=1,
+        le=50,
+        description="How many results to fetch per query and backend (allowed range: 1-50)",
+    )
+    max_candidate_links: int = Field(
+        default=10,
+        ge=0,
+        le=100,
+        description="Max number of candidate links to return after ranking/selection (allowed range: 0-100, 0 = no limit)",
+    )
+    max_filter_llm_calls: int = Field(
+        default=3,
+        ge=1,
+        le=20,
+        description="Maximum number of LLM calls for filtering irrelevant links (allowed range: 1-20)",
     )
 
 

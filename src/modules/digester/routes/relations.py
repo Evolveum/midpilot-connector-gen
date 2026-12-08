@@ -15,7 +15,7 @@ from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
 from src.jobs.schema import JobCreateResponse, JobStatusMultiDocResponse
 from src.modules.digester import orchestration, results
-from src.modules.digester.schemas import RelationsResponse
+from src.modules.digester.schemas import RelationsOverride, RelationsResponse
 from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.session_keys import RELATIONS
 
@@ -84,7 +84,7 @@ async def get_relations_status(
 )
 async def override_relations(
     session_id: UUID = Path(..., description="Session ID"),
-    relations: RelationsResponse = Body(..., description="Relations data as JSON"),
+    relations: RelationsOverride = Body(..., description="Relations data as JSON"),
     db: AsyncSession = DbSession,
 ):
     """

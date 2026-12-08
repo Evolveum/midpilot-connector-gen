@@ -20,6 +20,17 @@ class CamelCaseModel(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel)
 
 
+class StrictRequestModel(CamelCaseModel):
+    """
+    Base for HTTP request bodies: unknown fields are rejected.
+
+    Use it only at the HTTP boundary. Models that also read stored data, job inputs or
+    LLM output stay tolerant, so that data written by an earlier release remains readable.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+
 def validate_pydantic_object(obj: Any, model: Any) -> Any:
     """
     Check if an object is a valid Pydantic model instance.

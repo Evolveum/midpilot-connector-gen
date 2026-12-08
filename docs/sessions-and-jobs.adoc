@@ -290,8 +290,9 @@ Whether and how a job type reuses output is declared explicitly per type in
 |===
 
 * All windows default to 4 weeks.
-* Every cacheable endpoint accepts `skipCache=true` (query parameter or request
-  field) to force a fresh run.
+* Every cacheable endpoint accepts `skipCache=true` to force a fresh run.
+  Discovery and scrape read it from the request body, all other endpoints from
+  the query. Discovery and scrape ignore the query parameter.
 * A job row whose type has no declared policy - e.g. left behind by a removed
   job type - is rejected explicitly: the worker fails it before running any
   worker code, and its status lookup reports a server error.

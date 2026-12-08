@@ -32,7 +32,7 @@ from src.session.errors import (
     DocumentationItemNotFoundError,
     DocumentationNotFoundError,
 )
-from src.session.schema import Documentation
+from src.session.schema import Documentation, DocumentationImport
 from src.session.service import build_group_documentation_response
 from src.shared.enums import JobStatus
 from src.shared.session_keys import upload_job_pointer_key
@@ -276,7 +276,7 @@ async def replace_documentation(
     summary="Import documentation preprocessed by LLM",
 )
 async def import_documentation_by_id(
-    document: Documentation,
+    document: DocumentationImport,
     session_id: UUID = Path(..., description="Session ID"),
     documentation_id: UUID = Path(..., description="Documentation UUID (doc_id)"),
     db: AsyncSession = DbSession,
