@@ -136,7 +136,7 @@ async def extract_sql_object_classes(
     )
 
     relevant_chunks = build_relevant_chunks_from_doc_items(doc_items)
-    logger.info("[Digester:ObjectClasses] Completed. Total classes: %d", len(result.objectClasses))
+    logger.info("[Digester:ObjectClasses] Completed. Total classes: %d", len(result.object_classes))
 
     return {
         "result": result.model_dump(by_alias=True, mode="json"),

@@ -8,9 +8,10 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Path, Query
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.api.responses import build_typed_job_status_response
+from src.api.responses import MessageResponse, build_typed_job_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
 from src.jobs.schema import JobCreateResponse, JobStatusMultiDocResponse
@@ -20,6 +21,14 @@ from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.session_keys import RELATIONS
 
 router = APIRouter(tags=["Digester: Relations"])
+
+
+class RelationsJobStatusResponse(JobStatusMultiDocResponse):
+    """Job status with its finished result exposed in OpenAPI."""
+
+    result: Optional[RelationsResponse] = Field(
+        default=None, description="Extracted relations when the job is finished."
+    )
 
 
 @router.post(
@@ -53,7 +62,7 @@ async def extract_relations(
 
 @router.get(
     "/{session_id}/relations",
-    response_model=JobStatusMultiDocResponse,
+    response_model=RelationsJobStatusResponse,
     summary="Get relations extraction status",
 )
 async def get_relations_status(
@@ -75,11 +84,12 @@ async def get_relations_status(
         job_label="relations",
     )
 
-    return await build_typed_job_status_response(resolved_job_id, RelationsResponse)
+    return await build_typed_job_status_response(resolved_job_id, RelationsResponse, RelationsJobStatusResponse)
 
 
 @router.put(
     "/{session_id}/relations",
+    response_model=MessageResponse,
     summary="Override relations data",
 )
 async def override_relations(

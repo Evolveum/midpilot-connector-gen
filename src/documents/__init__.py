@@ -8,7 +8,6 @@ from src.documents.schemas import (
     DocumentationReferences,
     ReferenceItem,
     SavedDocumentation,
-    SummaryOutput,
     normalize_count,
 )
 
@@ -16,6 +15,5 @@ __all__ = [
     "DocumentationReferences",
     "ReferenceItem",
     "SavedDocumentation",
-    "SummaryOutput",
     "normalize_count",
 ]

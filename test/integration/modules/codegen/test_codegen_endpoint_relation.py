@@ -11,6 +11,7 @@ import pytest
 
 from src.jobs import job_input_reference
 from src.modules.codegen.routes.relations import generate_relation_code, get_relation_code_status
+from src.modules.codegen.schema import ConnectorCode, ConnectorCodeJobStatusResponse
 from src.modules.digester.errors import InvalidRelationsOutputError, RelationNotFoundError
 from src.shared.enums import ApiType, JobStatus
 
@@ -225,7 +226,7 @@ async def test_get_relation_code_status_found():
         patch("src.modules.codegen.routes.relations.SessionRepository", return_value=mock_repo),
         patch("src.session.access.JobRepository", return_value=mock_job_repo),
         patch(
-            "src.modules.codegen.routes.relations.build_multi_doc_status_response",
+            "src.modules.codegen.routes.relations.build_typed_job_status_response",
             new_callable=AsyncMock,
             return_value=fake_status,
         ) as mock_builder,
@@ -239,4 +240,4 @@ async def test_get_relation_code_status_found():
         assert response.result == "mocked relation code"
         mock_repo.session_exists.assert_awaited_once_with(session_id)
         mock_job_repo.get_job_for_session.assert_awaited_once_with(job_id, session_id)
-        mock_builder.assert_awaited_once_with(job_id)
+        mock_builder.assert_awaited_once_with(job_id, ConnectorCode, ConnectorCodeJobStatusResponse)

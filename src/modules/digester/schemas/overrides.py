@@ -226,6 +226,14 @@ class ObjectClassDetailOverride(StrictRequestModel):
     sql_context: Optional[SqlContext] = None
 
 
+class ObjectClassDetailResponse(ObjectClassDetailOverride):
+    """
+    One object class with its attributes and endpoints, in the shape of the PUT body.
+
+    The PUT accepts this detail as its body, so a change of the PUT body changes this response too.
+    """
+
+
 class ObjectClassOverride(ObjectClassDetailOverride):
     name: str = Field(..., min_length=1)
 

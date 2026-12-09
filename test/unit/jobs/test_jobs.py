@@ -409,6 +409,8 @@ async def test_cache_reuse_follows_the_declared_policy_and_skip_cache(job_type, 
         reuse.assert_awaited_once()
         assert reuse.await_args.kwargs["job_type"] is job_type
         assert reuse.await_args.kwargs["cache_policy"] == job_type_policy(job_type).cache
+        # The result type the worker declares, so a reused result is checked against it.
+        assert reuse.await_args.kwargs["result_type"] == dict[str, str]
         set_finished.assert_awaited_once_with(claimed.job_id, result={"value": "cached"})
     else:
         reuse.assert_not_awaited()

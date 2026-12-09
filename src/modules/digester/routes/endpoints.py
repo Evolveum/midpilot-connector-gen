@@ -8,10 +8,11 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Path, Query
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.request_validation import entity_name_path
-from src.api.responses import build_typed_job_status_response
+from src.api.responses import ObjectClassMessageResponse, build_typed_job_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
 from src.documents.normalize import normalize_object_class_name
@@ -23,6 +24,14 @@ from src.shared.enums import ApiType
 from src.shared.session_keys import endpoints_keys
 
 router = APIRouter(tags=["Digester: Endpoints"])
+
+
+class EndpointsJobStatusResponse(JobStatusMultiDocResponse):
+    """Job status with its finished result exposed in OpenAPI."""
+
+    result: Optional[EndpointResponse] = Field(
+        default=None, description="Extracted endpoints when the job is finished."
+    )
 
 
 @router.post(
@@ -67,7 +76,7 @@ async def extract_class_endpoints(
 
 @router.get(
     "/{session_id}/classes/{object_class}/endpoints",
-    response_model=JobStatusMultiDocResponse,
+    response_model=EndpointsJobStatusResponse,
     summary="Get endpoints extraction status",
 )
 async def get_class_endpoints_status(
@@ -92,12 +101,13 @@ async def get_class_endpoints_status(
         not_found_detail=f"No endpoints job found for {object_class} in session {session_id}",
     )
 
-    response = await build_typed_job_status_response(resolved_job_id, EndpointResponse)
+    response = await build_typed_job_status_response(resolved_job_id, EndpointResponse, EndpointsJobStatusResponse)
     return await results.refresh_endpoints_status(db, repo, response, session_id, object_class)
 
 
 @router.put(
     "/{session_id}/classes/{object_class}/endpoints",
+    response_model=ObjectClassMessageResponse,
     summary="Override endpoints for object class",
 )
 async def override_class_endpoints(

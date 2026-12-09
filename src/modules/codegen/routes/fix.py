@@ -15,9 +15,9 @@ from src.api.responses import build_typed_job_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
 from src.documents.normalize import normalize_object_class_name
-from src.jobs.schema import JobCreateResponse, JobStatusMultiDocResponse
+from src.jobs.schema import JobCreateResponse
 from src.modules.codegen.orchestration import schedule_connector_fix_job
-from src.modules.codegen.schema import ConnectorFixInput, ConnectorFixResult
+from src.modules.codegen.schema import ConnectorFixInput, ConnectorFixJobStatusResponse, ConnectorFixResult
 from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.enums import ApiType
 from src.shared.session_keys import connector_fix_keys
@@ -76,7 +76,7 @@ async def fix_connector(
 
 @router.get(
     "/{session_id}/classes/{objectClass}/fix",
-    response_model=JobStatusMultiDocResponse,
+    response_model=ConnectorFixJobStatusResponse,
     summary="Get object-class connector fix status",
 )
 async def get_connector_fix_status(
@@ -104,4 +104,4 @@ async def get_connector_fix_status(
         not_found_detail=f"No connector fix job found for object class {object_class} in session {session_id}",
     )
 
-    return await build_typed_job_status_response(jobId, ConnectorFixResult)
+    return await build_typed_job_status_response(jobId, ConnectorFixResult, ConnectorFixJobStatusResponse)

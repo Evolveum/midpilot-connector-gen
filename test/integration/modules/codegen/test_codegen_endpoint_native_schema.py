@@ -15,7 +15,12 @@ from src.modules.codegen.routes.native_schema import (
     get_native_schema_status,
     override_native_schema,
 )
-from src.modules.codegen.schema import CodegenRepairContext, GroovyCodePayload
+from src.modules.codegen.schema import (
+    CodegenRepairContext,
+    ConnectorCode,
+    GroovyCodePayload,
+    NativeSchemaJobStatusResponse,
+)
 from src.modules.digester.errors import AttributesNotFoundError
 from src.shared.enums import ApiType, JobStatus
 
@@ -156,7 +161,7 @@ async def test_get_native_schema_status_found():
         assert response.result == {"format": "GROOVY", "code": "mocked groovy code"}
         mock_repo.session_exists.assert_awaited_once_with(session_id)
         mock_job_repo.get_job_for_session.assert_awaited_once_with(job_id, session_id)
-        mock_builder.assert_awaited_once_with(job_id)
+        mock_builder.assert_awaited_once_with(job_id, ConnectorCode, NativeSchemaJobStatusResponse)
 
 
 @pytest.mark.asyncio
@@ -251,30 +256,42 @@ def test_manual_yaml_override_http_contract(code, expected_status):
         )
 
 
-@pytest.mark.parametrize("kind", ["stage", "multi_doc"])
-def test_finished_empty_codegen_status_http_contract(kind):
-    from fastapi import FastAPI
+@pytest.mark.parametrize("path", ["classes/user/native-schema", "classes/user/create"])
+def test_finished_empty_codegen_status_http_contract(path):
+    """Empty generated code keeps ``"format": null`` in the result, also on routes that leave out empty fields."""
     from fastapi.testclient import TestClient
 
-    from src.api.responses import build_multi_doc_status_response, build_stage_status_response
-    from src.modules.codegen.repair import NO_CODE_GENERATED
+    from src.app import create_api
+    from src.shared.job_types import NO_CODE_GENERATED
 
-    app = FastAPI()
-    builder = build_stage_status_response if kind == "stage" else build_multi_doc_status_response
-    app.get("/status")(builder)
     job_id = uuid4()
-    with patch(
-        "src.api.responses.get_job_status",
-        new_callable=AsyncMock,
-        return_value={
-            "jobId": job_id,
-            "status": "finished",
-            "result": {"format": None, "code": ""},
-            "errors": [NO_CODE_GENERATED],
-        },
+    session_id = uuid4()
+    with (
+        patch("src.modules.codegen.routes.native_schema.SessionRepository"),
+        patch("src.modules.codegen.routes.operations.SessionRepository"),
+        patch("src.modules.codegen.routes.native_schema.ensure_session_exists", new_callable=AsyncMock),
+        patch("src.modules.codegen.routes.operations.ensure_session_exists", new_callable=AsyncMock),
+        patch(
+            "src.modules.codegen.routes.native_schema.resolve_session_job_id",
+            new_callable=AsyncMock,
+            return_value=job_id,
+        ),
+        patch(
+            "src.modules.codegen.routes.operations.resolve_session_job_id", new_callable=AsyncMock, return_value=job_id
+        ),
+        patch(
+            "src.api.responses.get_job_status",
+            new_callable=AsyncMock,
+            return_value={
+                "jobId": str(job_id),
+                "status": "finished",
+                "result": {"format": None, "code": ""},
+                "errors": [NO_CODE_GENERATED],
+            },
+        ),
     ):
-        response = TestClient(app).get("/status", params={"job_id": str(job_id)})
-    assert response.status_code == 200
+        response = TestClient(create_api()).get(f"/api/v1/codegen/{session_id}/{path}")
+    assert response.status_code == 200, response.text
     assert response.json()["status"] == "finished"
     assert response.json()["result"] == {"format": None, "code": ""}
     assert response.json()["errors"] == [NO_CODE_GENERATED]

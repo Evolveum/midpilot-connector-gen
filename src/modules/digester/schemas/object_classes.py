@@ -149,10 +149,6 @@ class ObjectClassesResponse(CamelCaseModel):
         ),
     )
 
-    @property
-    def objectClasses(self) -> List[FinalObjectClass]:
-        return self.object_classes
-
 
 class ObjectClassesExtendedResponse(CamelCaseModel):
     """
@@ -166,10 +162,6 @@ class ObjectClassesExtendedResponse(CamelCaseModel):
         ),
     )
 
-    @property
-    def objectClasses(self) -> List[ExtendedObjectClass]:
-        return self.object_classes
-
 
 class ObjectClassesConfidenceResponse(CamelCaseModel):
     """
@@ -181,10 +173,6 @@ class ObjectClassesConfidenceResponse(CamelCaseModel):
         description="List of object classes with assigned confidence levels.",
     )
 
-    @property
-    def objectClasses(self) -> List[ObjectClassWithConfidence]:
-        return self.object_classes
-
 
 class ObjectClassConfidenceAssignmentsResponse(CamelCaseModel):
     """Compact SQL confidence response that does not echo descriptions."""
@@ -194,10 +182,6 @@ class ObjectClassConfidenceAssignmentsResponse(CamelCaseModel):
         description="One confidence assignment for every input object class.",
     )
 
-    @property
-    def objectClasses(self) -> List[ObjectClassConfidenceAssignment]:
-        return self.object_classes
-
 
 class ObjectClassNameOrderResponse(CamelCaseModel):
     """Compact SQL sorting response containing only object-class names in final order."""
@@ -206,10 +190,6 @@ class ObjectClassNameOrderResponse(CamelCaseModel):
         default_factory=list,
         description="Every input object-class name exactly once, ordered by importance for the requested intent.",
     )
-
-    @property
-    def objectClasses(self) -> List[str]:
-        return self.object_classes
 
 
 class ObjectClassesRankedResponse(CamelCaseModel):
@@ -224,7 +204,3 @@ class ObjectClassesRankedResponse(CamelCaseModel):
             "Each item includes fields needed for ranking and final output composition."
         ),
     )
-
-    @property
-    def objectClasses(self) -> List[RankedObjectClass]:
-        return self.object_classes

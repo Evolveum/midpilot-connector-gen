@@ -24,13 +24,13 @@ class BaseProgress(BaseModel):
 
 
 class IterationProgress(BaseProgress):
-    completedIterations: Optional[int] = Field(default=None, description="Current iteration")
-    totalIterations: Optional[int] = Field(default=None, description="Maximum iterations configured")
+    completedIterations: Optional[int] = Field(default=None, ge=0, description="Current iteration")
+    totalIterations: Optional[int] = Field(default=None, ge=0, description="Maximum iterations configured")
 
 
 class MultiDocProgress(BaseProgress):
-    processedDocuments: Optional[int] = Field(default=None, description="Number of fully processed documents")
-    totalDocuments: Optional[int] = Field(default=None, description="Total number of documents to process")
+    processedDocuments: Optional[int] = Field(default=None, ge=0, description="Number of fully processed documents")
+    totalDocuments: Optional[int] = Field(default=None, ge=0, description="Total number of documents to process")
 
 
 class BaseJobStatusResponse(BaseModel):

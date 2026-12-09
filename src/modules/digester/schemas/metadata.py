@@ -2,9 +2,9 @@
 #
 # Licensed under the EUPL-1.2 or later.
 
-from typing import Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Optional
 
-from pydantic import Field, field_validator
+from pydantic import BeforeValidator, Field, field_validator
 
 from src.core.schema import CamelCaseModel
 from src.modules.digester.enums import EndpointType
@@ -53,6 +53,10 @@ def normalize_api_type_values(value: Any) -> List[ApiType]:
 
     # Preserve the first-seen order while deduplicating.
     return list(dict.fromkeys(normalized))
+
+
+ApiTypeList = Annotated[List[ApiType], BeforeValidator(normalize_api_type_values)]
+"""API types read from any source: known names are canonicalized, unknown ones dropped."""
 
 
 def normalize_endpoint_protocol(value: Any) -> ApiType | None:
@@ -344,7 +348,7 @@ class InfoMetadata(InfoMetadataBase):
 
     model_config = {"extra": "forbid"}
 
-    api_type: List[ApiType] = Field(
+    api_type: ApiTypeList = Field(
         default_factory=list,
         description=(
             "API technology types. Allowed values: REST, SCIM, SQL. OpenAPI/Swagger should be normalized to REST."
@@ -363,11 +367,6 @@ class InfoMetadata(InfoMetadataBase):
         description="SQL connectivity info (database name). Empty when the integration is not SQL.",
     )
 
-    @field_validator("api_type", mode="before")
-    @classmethod
-    def _normalize_api_type(cls, value: Any) -> List[ApiType]:
-        return normalize_api_type_values(value)
-
 
 class ApiTypeResponse(CamelCaseModel):
     """
@@ -377,15 +376,10 @@ class ApiTypeResponse(CamelCaseModel):
     extraction, and is merged into the final ``InfoMetadata.apiType``.
     """
 
-    api_type: List[ApiType] = Field(
+    api_type: ApiTypeList = Field(
         default_factory=list,
         description="API technology types detected for this fragment. Allowed values: REST, SCIM, SQL.",
     )
-
-    @field_validator("api_type", mode="before")
-    @classmethod
-    def _normalize_api_type(cls, value: Any) -> List[ApiType]:
-        return normalize_api_type_values(value)
 
 
 class ApiTypeSignalResult(CamelCaseModel):
@@ -402,7 +396,7 @@ class ApiTypeSignalResult(CamelCaseModel):
         default=False,
         description="True only when the named application is known to expose a SCIM provisioning API.",
     )
-    api_type: List[ApiType] = Field(
+    api_type: ApiTypeList = Field(
         default_factory=list,
         description="Integration protocol types the application is known to support. Allowed values: REST, SCIM, SQL.",
     )
@@ -417,11 +411,6 @@ class ApiTypeSignalResult(CamelCaseModel):
         default="",
         description="Plan/tier required for SCIM when it is paid (e.g. 'Enterprise Grid'); empty otherwise.",
     )
-
-    @field_validator("api_type", mode="before")
-    @classmethod
-    def _normalize_api_type(cls, value: Any) -> List[ApiType]:
-        return normalize_api_type_values(value)
 
     @field_validator("scim_availability", mode="before")
     @classmethod

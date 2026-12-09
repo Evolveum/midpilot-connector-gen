@@ -2,16 +2,18 @@
 #
 # Licensed under the EUPL-1.2 or later.
 
-from typing import Annotated, List
+from typing import Annotated, List, Optional
 
 from pydantic import BaseModel, Field, StringConstraints
 
 from src.core.schema import CamelCaseModel, StrictRequestModel
+from src.jobs.schema import JobStatusIterationResponse
 from src.session.schema import Documentation
 
 __all__ = [
     "RelevantLinks",
     "ScrapeJobInput",
+    "ScrapeJobStatusResponse",
     "ScrapeRequest",
     "ScrapeResult",
 ]
@@ -61,6 +63,12 @@ class ScrapeResult(CamelCaseModel):
     saved_documentations_count: int
     saved_chunks_count: int
     saved_documentations: List[Documentation]
+
+
+class ScrapeJobStatusResponse(JobStatusIterationResponse):
+    """Status of a scrape job with the saved documentation when the job is finished."""
+
+    result: Optional[ScrapeResult] = Field(default=None, description="Saved documentation when the job is finished.")
 
 
 class RelevantLinks(BaseModel):

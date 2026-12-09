@@ -11,16 +11,21 @@ from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.request_validation import entity_name_path
-from src.api.responses import build_stage_status_response
+from src.api.responses import ObjectClassMessageResponse, build_stage_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
 from src.documents.normalize import normalize_object_class_name
-from src.jobs.schema import JobCreateResponse, JobStatusStageResponse
+from src.jobs.schema import JobCreateResponse
 from src.modules.codegen.enums import ArtifactKind, build_object_class_operation_key
 from src.modules.codegen.orchestration import schedule_native_schema_job
 from src.modules.codegen.persistence import store_object_class_output_override
 from src.modules.codegen.routes.dependencies import validated_connector_code
-from src.modules.codegen.schema import GroovyCodePayload, NativeSchemaCodegenInput
+from src.modules.codegen.schema import (
+    ConnectorCode,
+    GroovyCodePayload,
+    NativeSchemaCodegenInput,
+    NativeSchemaJobStatusResponse,
+)
 from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.enums import ApiType
 from src.shared.session_keys import codegen_operation_keys
@@ -68,9 +73,9 @@ async def generate_native_schema(
 
 @router.get(
     "/{session_id}/classes/{object_class}/native-schema",
-    response_model=JobStatusStageResponse,
+    response_model=NativeSchemaJobStatusResponse,
     summary="Get native schema generation status",
-    response_model_exclude_none=True,
+    response_model_exclude_unset=True,
 )
 async def get_native_schema_status(
     session_id: UUID = Path(..., description="Session ID"),
@@ -96,11 +101,12 @@ async def get_native_schema_status(
         not_found_detail=f"No native schema job found for {object_class} in session {session_id}",
     )
 
-    return await build_stage_status_response(jobId)
+    return await build_stage_status_response(jobId, ConnectorCode, NativeSchemaJobStatusResponse)
 
 
 @router.put(
     "/{session_id}/classes/{object_class}/native-schema",
+    response_model=ObjectClassMessageResponse,
     summary="Override native schema",
 )
 async def override_native_schema(

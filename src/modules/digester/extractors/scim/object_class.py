@@ -229,7 +229,7 @@ async def extract_scim_object_classes(
         intent=intent,
     )
 
-    logger.info("[Digester:ObjectClasses] Completed. Total classes: %d", len(result.objectClasses))
+    logger.info("[Digester:ObjectClasses] Completed. Total classes: %d", len(result.object_classes))
 
     return {
         "result": result.model_dump(by_alias=True),
@@ -334,7 +334,7 @@ async def extract_custom_scim_classes(
     """
 
     def parse_fn(result: ObjectClassesExtendedResponse) -> List[ExtendedObjectClass]:
-        return result.objectClasses or []
+        return result.object_classes or []
 
     extracted, has_relevant_data = await extract_single_chunk(
         schema=schema,

@@ -19,6 +19,7 @@ from fastapi import APIRouter, File, Path, Query, Response, UploadFile, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.api.responses import MessageResponse
 from src.config import config
 from src.core.db import DbSession
 from src.database.repositories.documentation_repository import DocumentationRepository
@@ -32,7 +33,14 @@ from src.session.errors import (
     DocumentationItemNotFoundError,
     DocumentationNotFoundError,
 )
-from src.session.schema import Documentation, DocumentationImport
+from src.session.schema import (
+    Documentation,
+    DocumentationDeleteResponse,
+    DocumentationImport,
+    DocumentationImportResponse,
+    DocumentationUploadResponse,
+    DocumentationUploadStatusResponse,
+)
 from src.session.service import build_group_documentation_response
 from src.shared.enums import JobStatus
 from src.shared.session_keys import upload_job_pointer_key
@@ -49,6 +57,8 @@ _DOC_UPLOAD_API_SEMAPHORE = asyncio.Semaphore(_DOC_UPLOAD_API_LIMIT)
 # GET Endpoints
 @router.get(
     "/{session_id}/documentation/status",
+    response_model=DocumentationUploadStatusResponse,
+    response_model_exclude_unset=True,
     summary="Get documentation upload processing status",
 )
 async def get_documentation_upload_status(
@@ -200,7 +210,11 @@ async def _queue_documentation_upload(
     }
 
 
-@router.post("/{session_id}/documentation", summary="Upload documentation to session")
+@router.post(
+    "/{session_id}/documentation",
+    response_model=DocumentationUploadResponse,
+    summary="Upload documentation to session",
+)
 async def upload_documentation(
     session_id: UUID = Path(..., description="Session ID"),
     documentation: UploadFile = File(..., description="Documentation file"),
@@ -221,7 +235,11 @@ async def upload_documentation(
     )
 
 
-@router.post("/{session_id}/documentation/{documentation_id}", summary="Upload documentation to session by doc_id")
+@router.post(
+    "/{session_id}/documentation/{documentation_id}",
+    response_model=DocumentationUploadResponse,
+    summary="Upload documentation to session by doc_id",
+)
 async def upload_documentation_by_id(
     session_id: UUID = Path(..., description="Session ID"),
     documentation_id: UUID = Path(..., description="Documentation ID"),
@@ -248,7 +266,11 @@ async def upload_documentation_by_id(
 
 
 # PUT Endpoints
-@router.put("/{session_id}/documentation", summary="Replace all documentation in session")
+@router.put(
+    "/{session_id}/documentation",
+    response_model=DocumentationUploadResponse,
+    summary="Replace all documentation in session",
+)
 async def replace_documentation(
     session_id: UUID = Path(..., description="Session ID"),
     documentation: UploadFile = File(..., description="Documentation file"),
@@ -273,6 +295,7 @@ async def replace_documentation(
 
 @router.put(
     "/{session_id}/documentation/{documentation_id}",
+    response_model=DocumentationImportResponse,
     summary="Import documentation preprocessed by LLM",
 )
 async def import_documentation_by_id(
@@ -306,7 +329,11 @@ async def import_documentation_by_id(
 
 
 # DELETE Endpoints
-@router.delete("/{session_id}/documentation", summary="Delete all documentation from session")
+@router.delete(
+    "/{session_id}/documentation",
+    response_model=MessageResponse,
+    summary="Delete all documentation from session",
+)
 async def delete_documentation(
     session_id: UUID = Path(..., description="Session ID"), db: AsyncSession = DbSession
 ) -> dict:
@@ -321,7 +348,11 @@ async def delete_documentation(
     return {"message": "All documentation deleted successfully", "sessionId": session_id}
 
 
-@router.delete("/{session_id}/documentation/{documentation_id}", summary="Delete all documentation chunks by UUID")
+@router.delete(
+    "/{session_id}/documentation/{documentation_id}",
+    response_model=DocumentationDeleteResponse,
+    summary="Delete all documentation chunks by UUID",
+)
 async def delete_documentation_item(
     session_id: UUID = Path(..., description="Session ID"),
     documentation_id: UUID = Path(..., description="Documentation doc_id (deletes all chunks with this doc_id)"),

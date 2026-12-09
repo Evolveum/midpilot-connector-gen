@@ -231,12 +231,6 @@ async def scraper_loop(
                     len(link_arr),
                     max_links,
                 )
-                documentation.documentation_references = DocumentationReferences(
-                    documentation_url=str(scraped_link.url),
-                    references=[],
-                    references_markdown="",
-                    text_with_citations=content,
-                )
                 saved_documentations[str(scraped_link.url)] = documentation
                 continue
 
@@ -264,21 +258,6 @@ async def scraper_loop(
                     len(new_irrelevant_links),
                     len(documentation_references.references),
                 )
-
-            documentation_references_saved = documentation_references.model_copy()
-
-            not_saved_or_current_irrelevant_links = [
-                link
-                for link in new_irrelevant_links
-                if link not in saved_documentations
-                and link + "/" not in saved_documentations
-                and link not in current_scraped_urls
-                and link + "/" not in current_scraped_urls
-            ]
-
-            documentation_references_saved = await asyncio.to_thread(
-                remove_citations, documentation_references_saved, not_saved_or_current_irrelevant_links
-            )
 
             documentation_references = await asyncio.to_thread(
                 remove_citations, documentation_references, new_irrelevant_links
@@ -332,9 +311,6 @@ async def scraper_loop(
                     documentation_references = await asyncio.to_thread(
                         remove_citations, documentation_references, llm_irrelevant_links
                     )
-                    documentation_references_saved = await asyncio.to_thread(
-                        remove_citations, documentation_references_saved, llm_irrelevant_links
-                    )
 
                 new_links_to_scrape = list(set(new_links_to_scrape))
 
@@ -344,8 +320,6 @@ async def scraper_loop(
                     scraped_link.url,
                 )
 
-                documentation.links = [HttpUrl(url=link) for link in relevant_links]
-                documentation.documentation_references = documentation_references_saved
                 saved_documentations[str(scraped_link.url)] = documentation
 
             else:
@@ -353,10 +327,6 @@ async def scraper_loop(
                     "[Scrape:Loop] No valid links found on documentation %s, skipping link extraction and saving content only",
                     str(scraped_link.url),
                 )
-                documentation.links = [
-                    HttpUrl(url=ref.url) for ref in documentation_references_saved.references if ref.url
-                ]
-                documentation.documentation_references = documentation_references_saved
                 saved_documentations[str(scraped_link.url)] = documentation
 
     logger.info(

@@ -4,12 +4,13 @@
 
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Literal
+from typing import Any, List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
 from src.core.schema import CamelCaseModel, StrictRequestModel
 from src.integrations.web import SearchResult
+from src.jobs.schema import JobStatusStageResponse
 
 DiscoveryIntegrationType = Literal["scim", "rest", "dummy"]
 
@@ -108,15 +109,27 @@ class CandidateLinksInput(StrictRequestModel, CandidateLinksJobInput):
     )
 
 
+class CandidateLink(SearchResult):
+    """A search result selected for crawling, with the query that found it."""
+
+    query: str = Field(..., description="Search query that returned the link")
+
+
 class CandidateLinksOutput(CamelCaseModel):
     candidate_links: List[str] = Field(
         default_factory=list,
         description="Selected links to crawl",
     )
-    candidate_links_enriched: List[Dict[str, Any]] = Field(
+    candidate_links_enriched: List[CandidateLink] = Field(
         default_factory=list,
         description="Selected links to crawl with additional information",
     )
+
+
+class DiscoveryJobStatusResponse(JobStatusStageResponse):
+    """Status of a discovery job with the selected links when the job is finished."""
+
+    result: Optional[CandidateLinksOutput] = Field(default=None, description="Selected links when the job is finished.")
 
 
 # --- Pydantic models used only for LLM output parsing ---

@@ -13,7 +13,7 @@ from src.documents.chunking import split_text_with_token_overlap
 from src.documents.processing.llms import get_llm_processed_chunk
 from src.documents.processing.prompts import get_llm_chunk_process_prompt
 from src.documents.processing.schema import ChunkProcessingError, LlmChunkOutput
-from src.session.schema import DocumentationItem
+from src.documents.schemas import DocumentationItem
 
 logger = logging.getLogger(__name__)
 
