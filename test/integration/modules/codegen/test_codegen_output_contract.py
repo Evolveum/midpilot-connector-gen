@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from httpx import ASGITransport, AsyncClient
 
 from src.core.db import get_db
-from src.modules.codegen.repair import NO_CODE_GENERATED, NO_DOCUMENTED_BEHAVIOR
+from src.modules.codegen.repair import NO_DOCUMENTED_BEHAVIOR
 from src.modules.codegen.router import router
 from src.modules.codegen.schema import GroovyCodePayload
 from src.modules.codegen.utils.connector_code_validation import ensure_valid_connector_code
@@ -23,6 +23,7 @@ from src.modules.codegen.utils.operation_defaults import (
     relation_defaults_artifact,
     rest_operation_placeholder_artifact,
 )
+from src.shared.job_types import NO_CODE_GENERATED
 
 OPERATIONS = [
     ("authorization", "authorizationOutput"),

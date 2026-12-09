@@ -10,6 +10,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Path, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.api.responses import MessageResponse
 from src.auth.context import AuthContext
 from src.auth.dependencies import get_auth_context
 from src.core.db import DbSession
@@ -17,7 +18,7 @@ from src.database.repositories.job_repository import JobRepository
 from src.database.repositories.session_repository import SessionRepository
 from src.session.access import ensure_session_exists
 from src.session.errors import SessionAlreadyExistsError, SessionCreationFailedError, SessionNotFoundError
-from src.session.schema import SessionCreateResponse
+from src.session.schema import SessionCreateResponse, SessionJobsResponse, SessionSummaryResponse
 
 router = APIRouter()
 
@@ -25,6 +26,7 @@ router = APIRouter()
 # GET Endpoints
 @router.get(
     "/{session_id}",
+    response_model=SessionSummaryResponse,
     summary="Get session summary",
 )
 async def get_session_summary(
@@ -48,6 +50,8 @@ async def get_session_summary(
 
 @router.get(
     "/{session_id}/jobs",
+    response_model=SessionJobsResponse,
+    response_model_exclude_unset=True,
     summary="List all jobs in session",
 )
 async def list_session_jobs(
@@ -141,6 +145,7 @@ async def create_session_with_id(
 # DELETE Endpoints
 @router.delete(
     "/{session_id}",
+    response_model=MessageResponse,
     status_code=status.HTTP_200_OK,
     summary="Delete a session",
 )

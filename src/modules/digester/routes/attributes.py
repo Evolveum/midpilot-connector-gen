@@ -12,7 +12,7 @@ from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.request_validation import entity_name_path
-from src.api.responses import build_typed_job_status_response
+from src.api.responses import ObjectClassMessageResponse, build_typed_job_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
 from src.documents.normalize import normalize_object_class_name
@@ -103,12 +103,13 @@ async def get_class_attributes_status(
     )
 
     # Get job status but override result with current session data
-    response = await build_typed_job_status_response(resolved_job_id, AttributeResponse)
+    response = await build_typed_job_status_response(resolved_job_id, AttributeResponse, AttributeJobStatusResponse)
     return await results.refresh_attributes_status(db, repo, response, session_id, object_class)
 
 
 @router.put(
     "/{session_id}/classes/{object_class}/attributes",
+    response_model=ObjectClassMessageResponse,
     summary="Override attributes for object class",
 )
 async def override_class_attributes(

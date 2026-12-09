@@ -18,10 +18,10 @@ from src.database.repositories.job_repository import JobRepository
 from src.documents import SavedDocumentation
 from src.documents.processing.processor import process_all_documentations
 from src.documents.processing.schema import ChunkProcessingError
+from src.documents.schemas import DocumentationItem
 from src.jobs import append_job_error, update_job_progress
 from src.modules.scrape.core.scraper import scraper_loop
 from src.modules.scrape.schema import ScrapeJobInput, ScrapeResult
-from src.session.schema import DocumentationItem
 from src.session.service import build_group_documentation_response
 from src.shared.clock import utc_now
 from src.shared.enums import JobStage
@@ -36,9 +36,7 @@ async def _run_scrape_async(
 ) -> ScrapeResult:
     if not scrape_request.skip_cache and session_id:
         logger.info(
-            "[Scrape] Job %s (session %s): skipCache is false, checking for existing documentation items in tenant sessions for the same input",
-            str(job_id),
-            str(session_id),
+            "[Scrape:Cache] skipCache is false, checking for existing documentation items in tenant sessions for the same input"
         )
         async with async_session_maker() as db:
             job_repo = JobRepository(db)
@@ -52,8 +50,7 @@ async def _run_scrape_async(
             )
             if latest_job:
                 logger.info(
-                    "[Scrape] Job %s: Found previous job %s with same input created at %s, reusing its documentation items",
-                    job_id,
+                    "[Scrape:Cache] Found previous job %s with same input created at %s, reusing its documentation items",
                     str(latest_job.job_id),
                     latest_job.created_at.isoformat(),
                 )
@@ -63,8 +60,7 @@ async def _run_scrape_async(
                 )
                 if doc_items:
                     logger.info(
-                        "[Scrape] Job %s: Found %s documentation items from previous job %s, saving to current session",
-                        job_id,
+                        "[Scrape:Cache] Found %s documentation items from previous job %s, saving to current session",
                         len(doc_items),
                         latest_job.job_id,
                     )
@@ -94,9 +90,7 @@ async def _run_scrape_async(
                         raw_chunk_id = chunk.get("chunkId")
                         if not raw_chunk_id:
                             logger.warning(
-                                "[Scrape] Job %s: Existing documentation item in session is missing ID, cannot link to job %s",
-                                job_id,
-                                job_id,
+                                "[Scrape:Session] Existing documentation item in session is missing ID, cannot link it to the job"
                             )
                             continue
                         chunk_id = UUID(str(raw_chunk_id))
@@ -106,26 +100,18 @@ async def _run_scrape_async(
                             )
                             if not update_res:
                                 logger.warning(
-                                    "[Scrape] Job %s: Failed to update existing documentation item with ID %s to link to job %s",
-                                    job_id,
+                                    "[Scrape:Session] Failed to link existing documentation item %s to the job",
                                     chunk_id,
-                                    job_id,
                                 )
                             else:
                                 await write_batch.record_write()
                         else:
                             logger.warning(
-                                "[Scrape] Job %s: Existing documentation item in session is missing ID, cannot link to job %s",
-                                job_id,
-                                job_id,
+                                "[Scrape:Session] Existing documentation item in session is missing ID, cannot link it to the job"
                             )
 
                     await write_batch.commit_pending()
-                    logger.info(
-                        "[Scrape] Job %s: Saved %s chunks to session",
-                        job_id,
-                        inserted_chunks_count,
-                    )
+                    logger.info("[Scrape:Session] Saved %s chunks to session", inserted_chunks_count)
 
                     orig_job_result = latest_job.result or {}
                     saved_documentation_urls = {normalize_url(item.get("url")) for item in doc_items if item.get("url")}
@@ -148,22 +134,20 @@ async def _run_scrape_async(
                     )
                 else:
                     logger.warning(
-                        "[Scrape] Job %s: No documentation items found from previous job %s, proceeding with fresh scrape",
-                        job_id,
+                        "[Scrape:Cache] No documentation items found from previous job %s, proceeding with fresh scrape",
                         latest_job.job_id,
                     )
             else:
                 logger.info(
-                    "[Scrape] Job %s: No previous job found with same input since %s, proceeding with fresh scrape",
-                    job_id,
+                    "[Scrape:Cache] No previous job found with same input since %s, proceeding with fresh scrape",
                     created_at_limits.isoformat(),
                 )
 
-    logger.info("[Scrape] Starting scrape job %s for session %s", job_id, session_id)
+    logger.info("[Scrape:Job] Starting scrape job")
     await update_job_progress(job_id, stage=JobStage.running, message="initializing scraper")
 
     if not scrape_request.starter_links:
-        logger.warning("[Scrape] No starter links provided for job %s", job_id)
+        logger.warning("[Scrape:Job] No starter links provided")
         await update_job_progress(job_id, stage=JobStage.failed, message="no-starter-links provided")
         return ScrapeResult(
             finish_reason="no-starter-links",
@@ -174,7 +158,7 @@ async def _run_scrape_async(
 
     # Trusted domains
     trusted_domains = list({get_base_domain(u) for u in scrape_request.starter_links})
-    logger.info("[Scrape] Trusted domains for job %s: %s", job_id, trusted_domains)
+    logger.info("[Scrape:Job] Trusted domains: %s", trusted_domains)
 
     forbidden_url_parts = config.scrape_and_process.forbidden_url_parts
 
@@ -194,8 +178,7 @@ async def _run_scrape_async(
             normalize_url(url) for item in existing_documentation_chunks for url in [item.get("url")] if url
         }
         logger.info(
-            "[Scrape] Job %s: Session currently has %s documentation entries (%s unique URLs)",
-            job_id,
+            "[Scrape:Session] Session currently has %s documentation entries (%s unique URLs)",
             len(existing_documentation_chunks),
             len(existing_documentation_chunks_urls),
         )
@@ -235,9 +218,8 @@ async def _run_scrape_async(
         max_iters = max(0, config.scrape_and_process.max_scraper_iterations)
         if max_iters <= 0:
             logger.error(
-                "[Scrape] Invalid scraper iterations value %s for job %s",
+                "[Scrape:Job] Invalid scraper iterations value %s",
                 config.scrape_and_process.max_scraper_iterations,
-                job_id,
             )
             await update_job_progress(job_id, stage=JobStage.failed, message="wrong-scraper-iterations-value")
             return ScrapeResult(
@@ -247,14 +229,13 @@ async def _run_scrape_async(
                 saved_documentations=[],
             )
 
-        logger.info("[Scrape] Starting scraper loop for job %s with max %s iterations", job_id, max_iters)
+        logger.info("[Scrape:Loop] Starting scraper loop with max %s iterations", max_iters)
 
         finish_reason = "max-iterations-reached"
 
         for curr_iter in range(1, max_iters + 1):
             logger.info(
-                "[Scrape] Job %s: Starting iteration %s/%s with %s links to scrape",
-                job_id,
+                "[Scrape:Loop] Starting iteration %s/%s with %s links to scrape",
                 curr_iter,
                 max_iters,
                 len(links),
@@ -268,8 +249,7 @@ async def _run_scrape_async(
             )
 
             logger.debug(
-                "[Scrape:Filter] Job %s: Iteration %s/%s context: %s links to scrape, %s saved documentations, %s tracked irrelevant links",
-                job_id,
+                "[Scrape:Filter] Iteration %s/%s context: %s links to scrape, %s saved documentations, %s tracked irrelevant links",
                 curr_iter,
                 max_iters,
                 len(links),
@@ -294,8 +274,7 @@ async def _run_scrape_async(
             iter_saved_docs = max(0, saved_docs_after_iter - saved_docs_before_iter)
 
             logger.info(
-                "[Scrape] Job %s: Iteration %s/%s complete. New links: %s, in-memory scraped docs: %s (+%s this iteration)",
-                job_id,
+                "[Scrape:Loop] Iteration %s/%s complete. New links: %s, in-memory scraped docs: %s (+%s this iteration)",
                 curr_iter,
                 max_iters,
                 len(new_links),
@@ -313,9 +292,7 @@ async def _run_scrape_async(
             )
 
             if not new_links:
-                logger.info(
-                    "[Scrape] Job %s: No more links to scrape, finishing early at iteration %s", job_id, curr_iter
-                )
+                logger.info("[Scrape:Loop] No more links to scrape, finishing early at iteration %s", curr_iter)
                 finish_reason = "no-more-links"
                 break
             links = new_links
@@ -324,8 +301,7 @@ async def _run_scrape_async(
         documentation_chunks: List[DocumentationItem] = []
         if processing_tasks:
             logger.info(
-                "[Scrape] Job %s: Awaiting %s chunk-processing tasks for %s scheduled documentations",
-                job_id,
+                "[Scrape:Chunks] Awaiting %s chunk-processing tasks for %s scheduled documentations",
                 len(processing_tasks),
                 len(scheduled_documentations),
             )
@@ -335,8 +311,7 @@ async def _run_scrape_async(
                 if isinstance(batch, BaseException):
                     raise_if_llm_unavailable(batch, context="processing scraped documentation")
                     logger.exception(
-                        "[Scrape] Job %s: Documentation processing failed for %s",
-                        job_id,
+                        "[Scrape:Chunks] Documentation processing failed for %s",
                         documentation.url,
                         exc_info=batch,
                     )
@@ -347,22 +322,15 @@ async def _run_scrape_async(
                 chunks, chunk_errors = batch
                 documentation_chunks.extend(chunks)
                 for chunk_error in chunk_errors:
-                    logger.warning(
-                        "[Scrape] Job %s: Chunk %s of %s failed: %s",
-                        job_id,
-                        chunk_error.chunk_index,
-                        chunk_error.url,
-                        chunk_error.error,
-                    )
-                    # The failure text is logged above and kept out of the job error shown to the user.
+                    # The chunk processor logs the failure. Neither this line nor the job error repeats its text.
+                    logger.warning("[Scrape:Chunks] Chunk %s of %s failed", chunk_error.chunk_index, chunk_error.url)
                     await append_job_error(
                         job_id,
                         f"Chunk {chunk_error.chunk_index} of {chunk_error.url} skipped after failure",
                     )
         else:
             logger.info(
-                "[Scrape] Job %s: No new documentations queued for chunk processing (scraped URLs were already present or no docs were scraped)",
-                job_id,
+                "[Scrape:Chunks] No new documentations queued for chunk processing (scraped URLs were already present or no docs were scraped)"
             )
 
     if session_id:
@@ -374,9 +342,7 @@ async def _run_scrape_async(
                 raw_chunk_id = chunk.get("chunkId")
                 if not raw_chunk_id:
                     logger.warning(
-                        "[Scrape] Job %s: Existing documentation item in session is missing ID, cannot link to job %s",
-                        job_id,
-                        job_id,
+                        "[Scrape:Session] Existing documentation item in session is missing ID, cannot link it to the job"
                     )
                     continue
 
@@ -386,18 +352,11 @@ async def _run_scrape_async(
                     await write_batch.record_write()
                 else:
                     logger.warning(
-                        "[Scrape] Job %s: Failed to update existing documentation item with ID %s to link to job %s",
-                        job_id,
-                        chunk_id,
-                        job_id,
+                        "[Scrape:Session] Failed to link existing documentation item %s to the job", chunk_id
                     )
 
             if documentation_chunks:
-                logger.info(
-                    "[Scrape] Job %s: Saving %s chunks to session",
-                    job_id,
-                    len(documentation_chunks),
-                )
+                logger.info("[Scrape:Session] Saving %s chunks to session", len(documentation_chunks))
 
                 # Create documentation items in DB and update chunks with DB IDs
                 saved_chunks_count = 0
@@ -417,11 +376,7 @@ async def _run_scrape_async(
                     await write_batch.record_write()
                 await write_batch.commit_pending()
 
-                logger.info(
-                    "[Scrape] Job %s: Saved %s chunks to session",
-                    job_id,
-                    saved_chunks_count,
-                )
+                logger.info("[Scrape:Session] Saved %s chunks to session", saved_chunks_count)
             else:
                 await write_batch.commit_pending()
 
@@ -439,8 +394,7 @@ async def _run_scrape_async(
     )
 
     logger.info(
-        "[Scrape] Job %s completed with reason '%s' with %s irrelevant links",
-        job_id,
+        "[Scrape:Job] Completed with reason '%s' with %s irrelevant links",
         finish_reason,
         len(irrelevant_links),
     )

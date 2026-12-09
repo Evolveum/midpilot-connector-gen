@@ -4,7 +4,7 @@
 
 from typing import Any, Generic, List, Optional, Tuple, TypeVar
 
-from pydantic import AliasChoices, BaseModel, Field, field_validator, model_serializer
+from pydantic import AliasChoices, BaseModel, Field, SerializerFunctionWrapHandler, field_validator, model_serializer
 
 from src.modules.digester.schemas.common import DocProcessingSequenceItem, DocSequenceItem
 from src.shared.auth import AuthType, normalize_auth_type
@@ -127,10 +127,14 @@ class AuthResponse(BaseModel, Generic[AuthItemT]):
     def _normalize_auth(cls, value: Any) -> Any:
         return [] if value is None else value
 
-    @model_serializer
-    def _serialize(self) -> dict[str, Any]:
+    # A wrap serializer without a return type keeps the field schema in OpenAPI.
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler: SerializerFunctionWrapHandler):
         # Always emit [] instead of null to keep contract stable
-        return {"auth": self.auth or []}
+        data = handler(self)
+        if data.get("auth") is None:
+            data["auth"] = []
+        return data
 
 
 class AuthBuildResponse(BaseAuth):

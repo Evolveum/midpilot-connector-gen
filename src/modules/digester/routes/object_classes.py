@@ -4,24 +4,38 @@
 
 """Digester object-class endpoints."""
 
-from typing import Any, Dict, Optional
+from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Path, Query
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.request_validation import entity_name_path
-from src.api.responses import build_typed_job_status_response
+from src.api.responses import MessageResponse, build_typed_job_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
 from src.jobs.schema import JobCreateResponse, JobStatusMultiDocResponse
 from src.modules.digester import orchestration, results
-from src.modules.digester.schemas import ObjectClassDetailOverride, ObjectClassesOverride, ObjectClassesResponse
+from src.modules.digester.schemas import (
+    ObjectClassDetailOverride,
+    ObjectClassDetailResponse,
+    ObjectClassesOverride,
+    ObjectClassesResponse,
+)
 from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.enums import ApiType, GenerationIntent
 from src.shared.session_keys import OBJECT_CLASSES
 
 router = APIRouter(tags=["Digester: Object Classes"])
+
+
+class ObjectClassesJobStatusResponse(JobStatusMultiDocResponse):
+    """Job status with its finished result exposed in OpenAPI."""
+
+    result: Optional[ObjectClassesResponse] = Field(
+        default=None, description="Object classes when the job is finished."
+    )
 
 
 @router.post(
@@ -70,7 +84,7 @@ async def extract_object_classes(
 
 @router.get(
     "/{session_id}/classes",
-    response_model=JobStatusMultiDocResponse,
+    response_model=ObjectClassesJobStatusResponse,
     summary="Get object classes extraction status",
 )
 async def get_object_classes_status(
@@ -94,13 +108,16 @@ async def get_object_classes_status(
         job_label="object classes",
     )
 
-    response = await build_typed_job_status_response(resolved_job_id, ObjectClassesResponse)
+    response = await build_typed_job_status_response(
+        resolved_job_id, ObjectClassesResponse, ObjectClassesJobStatusResponse
+    )
     return await results.refresh_object_classes_status(db, repo, response, session_id)
 
 
 @router.get(
     "/{session_id}/classes/{object_class}",
-    response_model=Dict[str, Any],
+    response_model=ObjectClassDetailResponse,
+    response_model_exclude_unset=True,
     summary="Get a specific object class",
 )
 async def get_specific_object_class(
@@ -115,11 +132,12 @@ async def get_specific_object_class(
     repo = SessionRepository(db)
     await ensure_session_exists(repo, session_id)
 
-    return await results.build_object_class_detail(db, repo, session_id, object_class)
+    return await results.read_object_class_detail(db, repo, session_id, object_class)
 
 
 @router.put(
     "/{session_id}/classes",
+    response_model=MessageResponse,
     summary="Upload all object classes to session",
 )
 async def upload_all_object_classes(
@@ -146,6 +164,7 @@ async def upload_all_object_classes(
 
 @router.put(
     "/{session_id}/classes/{object_class}",
+    response_model=MessageResponse,
     summary="Upload one object class to session",
 )
 async def upload_one_object_class(

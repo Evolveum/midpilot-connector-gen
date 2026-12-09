@@ -15,13 +15,14 @@ the worker runs via the provided ``run_normal_worker`` callback.
 import copy
 import logging
 from datetime import timedelta
-from typing import Any, Awaitable, Callable, Dict, List
+from typing import Any, Awaitable, Callable, Dict, List, is_typeddict
 from uuid import UUID, uuid4
 
-from pydantic import ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from src.config import config
 from src.core.db import async_session_maker
+from src.core.observability.logging import describe_validation_error
 from src.database.models import Job
 from src.database.repositories.documentation_repository import DocumentationRepository
 from src.database.repositories.job_repository import JobRepository
@@ -66,12 +67,15 @@ async def reuse_or_run(
     session_id: UUID,
     input_payload: Dict[str, Any],
     run_normal_worker: RunNormalWorker,
+    result_type: Any = None,
 ) -> Dict[str, Any]:
     """Return a cached/reused result for the job, or the freshly computed worker result.
 
     The caller decides whether caching applies at all (a cacheable type and no
     ``skipCache``). When a suitable previous job is found, its output is reused as the
     policy says; otherwise ``run_normal_worker`` is awaited and its result returned.
+    ``result_type`` is the result the worker declares. A previous result that does not
+    match it is not reused: the status endpoint would report it as corrupted.
     """
     logger.info("[Jobs:Cache] %s: skipCache is false, checking for previous job output", job_type)
 
@@ -94,6 +98,9 @@ async def reuse_or_run(
 
     cached_result: Dict[str, Any] = latest_job.result
     try:
+        _check_result_type(cached_result, result_type)
+        if cache_policy.failure_errors and cache_policy.failure_errors.intersection(latest_job.errors or []):
+            raise _CacheReuseUnavailable("its job errors report a run without a result")
         await lifecycle.update_job_progress(
             job_id,
             stage=JobStage.processing,
@@ -111,9 +118,7 @@ async def reuse_or_run(
                     job_id, session_id, input_payload, latest_job, cached_result
                 )
             case CacheReuse.SESSION_DOCUMENTATION_RELEVANCE:
-                return await _remap_by_session_documentation(
-                    job_type, session_id, input_payload, latest_job, cached_result
-                )
+                return await _remap_by_session_documentation(session_id, input_payload, latest_job, cached_result)
             case CacheReuse.STORED_SELECTION_RELEVANCE:
                 return await _remap_by_stored_selection(input_payload, latest_job, cached_result)
             case CacheReuse.RESULT_WITH_ERRORS:
@@ -140,6 +145,18 @@ async def reuse_or_run(
             latest_job.job_id,
         )
         raise
+
+
+def _check_result_type(result: Dict[str, Any], result_type: Any) -> None:
+    """Refuse a previous result that does not match the model or TypedDict the worker declares."""
+    if not (is_typeddict(result_type) or (isinstance(result_type, type) and issubclass(result_type, BaseModel))):
+        return
+    try:
+        TypeAdapter(result_type).validate_python(result)
+    except ValidationError as exc:
+        raise _CacheReuseUnavailable(
+            f"its result does not match {result_type.__name__}: {describe_validation_error(exc)}"
+        ) from exc
 
 
 async def _republish_uploaded_documentation(
@@ -189,7 +206,6 @@ async def _republish_uploaded_documentation(
 
 
 async def _remap_by_session_documentation(
-    job_type: JobType,
     session_id: UUID,
     input_payload: Dict[str, Any],
     latest_job: Job,
@@ -207,12 +223,11 @@ async def _remap_by_session_documentation(
         previous_doc_items=previous_doc_items,
         current_doc_items=current_doc_items,
     )
-    if not chunk_ref_remap:
-        logger.warning(
-            "[Jobs:Cache] %s: Unable to build documentation chunk remap from source job %s, cached relevance "
-            "references may be empty in reused output",
-            job_type,
-            latest_job.job_id,
+    cached_chunk_ids = collect_relevance_chunk_ids(cached_result)
+    if cached_chunk_ids and cached_chunk_ids.isdisjoint(chunk_ref_remap):
+        # Reuse would drop every relevance reference, and later stages select documentation by them.
+        raise _CacheReuseUnavailable(
+            f"none of its {len(cached_chunk_ids)} relevance reference(s) matches this session's documentation"
         )
     return remap_reused_output_relevance(
         copy.deepcopy(cached_result),

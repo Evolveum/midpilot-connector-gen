@@ -2,6 +2,8 @@
 #
 # Licensed under the EUPL-1.2 or later.
 
+import logging
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -68,6 +70,12 @@ def test_direct_attribute_map_from_override_is_preserved():
     """A direct attribute map (produced by a PUT override) must be kept as-is."""
     payload = {"id": {"type": "string"}, "name": {"type": "string"}}
     assert _select_attributes_payload(payload) == {"id": {"type": "string"}, "name": {"type": "string"}}
+
+
+def test_contexts_of_a_direct_attribute_map_are_not_returned_as_attributes():
+    """The detail returns the contexts beside the attributes; inside the map they would break its schema."""
+    payload = {"id": {"type": "string"}, "scimContext": {"resource": {}}, "sqlContext": SQL_CONTEXT}
+    assert _select_attributes_payload(payload) == {"id": {"type": "string"}}
 
 
 def test_malformed_wrapped_payload_does_not_leak_wrapper_keys():
@@ -222,3 +230,57 @@ def test_attribute_status_openapi_exposes_typed_sql_context():
     sql_context = schemas["AttributeResponse"]["properties"]["sqlContext"]
     assert "#/components/schemas/SqlContext" in {variant.get("$ref") for variant in sql_context["anyOf"]}
     assert schemas["SqlContext"]["properties"]["physicalTable"]["$ref"] == "#/components/schemas/SqlPhysicalTable"
+
+
+def _get_object_class_detail(stored_detail: dict) -> Any:
+    from fastapi.testclient import TestClient
+
+    with (
+        patch("src.modules.digester.routes.object_classes.SessionRepository"),
+        patch("src.modules.digester.routes.object_classes.ensure_session_exists", new_callable=AsyncMock),
+        patch(
+            "src.modules.digester.results.build_object_class_detail",
+            new_callable=AsyncMock,
+            return_value=stored_detail,
+        ),
+    ):
+        return TestClient(create_api()).get(f"/api/v1/digester/{uuid4()}/classes/User")
+
+
+def test_object_class_detail_leaves_out_keys_an_older_release_stored():
+    """A manual PUT before 1.1.0 could store any key. The rest of the class is returned as stored."""
+    response = _get_object_class_detail(
+        {
+            "name": "User",
+            "description": None,
+            "legacyKey": "stored by a manual PUT",
+            "relevantDocumentations": [],
+            "attributes": {"id": {"type": "string", "legacyKey": 1}},
+        }
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "name": "User",
+        "description": None,
+        "relevantDocumentations": [],
+        "attributes": {"id": {"type": "string"}},
+    }
+
+
+def test_object_class_detail_with_a_value_outside_its_schema_is_invalid_stored_data(caplog):
+    """A manual PUT before 1.1.0 could also store values the schema does not allow. They are not
+    returned, and the error names the stored data instead of an internal error."""
+    with caplog.at_level(logging.WARNING):
+        response = _get_object_class_detail(
+            {"name": "User", "relevant": True, "endpoints": [{"path": "/users", "method": "LEGACYVERB"}]}
+        )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "invalid_object_classes_output"
+    logged = "\n".join(record.getMessage() for record in caplog.records)
+    assert "[Digester:Results] Stored object class does not match its schema" in logged
+    assert "relevant (enum)" in logged
+    assert "endpoints.0.method (value_error)" in logged
+    assert "LEGACYVERB" not in logged
+    assert "[Api:Validation] Invalid response" not in logged

@@ -10,6 +10,7 @@ import pytest
 
 from src.jobs.errors import JobNotFoundError
 from src.modules.discovery.router import get_discovery_status
+from src.modules.discovery.schema import CandidateLinksOutput, DiscoveryJobStatusResponse
 
 
 @pytest.mark.asyncio
@@ -38,7 +39,7 @@ async def test_get_discovery_status_found():
         assert "candidateLinks" in response.result
         mock_repo.session_exists.assert_awaited_once_with(session_id)
         mock_repo.get_session_data.assert_awaited_once_with(session_id, "discoveryJobId")
-        mock_status.assert_awaited_once_with(job_id)
+        mock_status.assert_awaited_once_with(job_id, CandidateLinksOutput, DiscoveryJobStatusResponse)
 
 
 @pytest.mark.asyncio

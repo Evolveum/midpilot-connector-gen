@@ -14,6 +14,7 @@ from src.modules.digester.extractors.connectivity_endpoint import (
     extract_connectivity_endpoint as extract_connectivity_endpoint_worker,
 )
 from src.modules.digester.routes.connectivity_endpoint import (
+    ConnectivityEndpointJobStatusResponse,
     extract_connectivity_endpoint,
     get_connectivity_endpoint_status,
     override_connectivity_endpoint,
@@ -144,7 +145,9 @@ async def test_get_connectivity_endpoint_status_uses_session_output_when_finishe
             call(session_id, "connectivityEndpointOutput"),
         ]
     )
-    mock_status_builder.assert_awaited_once_with(job_id, ConnectivityEndpointResponse)
+    mock_status_builder.assert_awaited_once_with(
+        job_id, ConnectivityEndpointResponse, ConnectivityEndpointJobStatusResponse
+    )
 
 
 @pytest.mark.asyncio

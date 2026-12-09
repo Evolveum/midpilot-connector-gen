@@ -334,7 +334,7 @@ EMPTY_RESPONSES = ["", "  \n\t", "```yaml\n  \n```", "```groovy\n```", "```\n```
 @pytest.mark.parametrize("response", EMPTY_RESPONSES)
 @pytest.mark.parametrize("repair", [False, True])
 async def test_single_pass_empty_output(response, repair):
-    from src.modules.codegen.repair import NO_CODE_GENERATED, NO_REPAIR_GENERATED
+    from src.shared.job_types import NO_CODE_GENERATED, NO_REPAIR_GENERATED
 
     context = CodegenRepairContext(current_script="broken(", midpoint_errors=["syntax"]) if repair else None
     chain = _RecordingChain([response])
@@ -364,7 +364,7 @@ async def test_single_pass_empty_output(response, repair):
 @pytest.mark.parametrize("responses", [["", "{}"], ["{}", "```yaml\n```"], EMPTY_RESPONSES, []])
 @pytest.mark.parametrize("repair", [False, True])
 async def test_chunk_sequences_preserve_accepted_code_and_progress(responses, repair):
-    from src.modules.codegen.repair import NO_REPAIR_GENERATED
+    from src.shared.job_types import NO_REPAIR_GENERATED
 
     generator = _DummyGenerator()
     context = CodegenRepairContext(current_script="broken(", midpoint_errors=["syntax"]) if repair else None
@@ -427,7 +427,7 @@ def test_empty_override_rejected(response):
 
 @pytest.mark.asyncio
 async def test_invalid_then_empty_retains_validation_error_and_outcome():
-    from src.modules.codegen.repair import NO_CODE_GENERATED
+    from src.shared.job_types import NO_CODE_GENERATED
 
     generator = _DummyGenerator()
     job_id = uuid4()
@@ -563,7 +563,7 @@ class _FailingFirstChain(_RecordingChain):
 
 @pytest.mark.asyncio
 async def test_failed_call_with_otherwise_empty_responses_keeps_the_failure_contract():
-    from src.modules.codegen.repair import NO_CODE_GENERATED
+    from src.shared.job_types import NO_CODE_GENERATED
 
     generator = _DummyGenerator()
     job_id = uuid4()

@@ -11,14 +11,14 @@ from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.request_validation import entity_name_path
-from src.api.responses import build_multi_doc_status_response
+from src.api.responses import RelationMessageResponse, build_typed_job_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
-from src.jobs.schema import JobCreateResponse, JobStatusMultiDocResponse
+from src.jobs.schema import JobCreateResponse
 from src.modules.codegen.orchestration import schedule_relation_job
 from src.modules.codegen.persistence import store_relation_override
 from src.modules.codegen.routes.dependencies import validated_connector_code
-from src.modules.codegen.schema import GroovyCodePayload
+from src.modules.codegen.schema import ConnectorCode, ConnectorCodeJobStatusResponse, GroovyCodePayload
 from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.session_keys import relation_code_keys
 
@@ -55,7 +55,7 @@ async def generate_relation_code(
 
 @router.get(
     "/{session_id}/relations/{relation_name}",
-    response_model=JobStatusMultiDocResponse,
+    response_model=ConnectorCodeJobStatusResponse,
     summary="Get relation code generation status",
 )
 async def get_relation_code_status(
@@ -79,11 +79,12 @@ async def get_relation_code_status(
         not_found_detail=f"No relation code job found for {relation_name} in session {session_id}",
     )
 
-    return await build_multi_doc_status_response(jobId)
+    return await build_typed_job_status_response(jobId, ConnectorCode, ConnectorCodeJobStatusResponse)
 
 
 @router.put(
     "/{session_id}/relations/{relation_name}",
+    response_model=RelationMessageResponse,
     summary="Override relation code",
 )
 async def override_relation_code(

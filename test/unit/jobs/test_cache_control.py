@@ -2,6 +2,7 @@
 #
 # Licensed under the EUPL-1.2 or later.
 
+import logging
 from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -13,9 +14,16 @@ from src.documents.errors import DocumentationUploadSupersededError
 from src.documents.selection import DocumentationSelection, SelectionRole
 from src.jobs.cache import reuse_or_run
 from src.jobs.errors import JobClaimLostError
-from src.modules.discovery.schema import CandidateLinksInput
+from src.modules.codegen.schema import ConnectorCodeOutput
+from src.modules.discovery.schema import CandidateLinksInput, CandidateLinksOutput
 from src.modules.scrape.schema import ScrapeRequest
-from src.shared.job_types import JobCachePolicy, JobType, job_type_policy
+from src.shared.job_types import (
+    NO_CODE_GENERATED,
+    NO_REPAIR_GENERATED,
+    JobCachePolicy,
+    JobType,
+    job_type_policy,
+)
 from src.shared.normalize import normalize_input
 
 
@@ -191,21 +199,28 @@ async def test_unexpected_cache_reuse_failure_does_not_trigger_expensive_worker(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("code", "code_format"), [("", None), ("{}", "YAML"), ("search {}", "GROOVY")])
-async def test_codegen_cache_preserves_result_and_diagnostics(code, code_format):
-    from src.modules.codegen.repair import NO_CODE_GENERATED
-
-    diagnostics = [NO_CODE_GENERATED] if not code else ["A chunk failed validation"]
+@pytest.mark.parametrize(
+    ("code", "code_format", "error", "reused"),
+    [
+        ("{}", "YAML", "A chunk failed validation", True),
+        ("search {}", "GROOVY", "A chunk failed validation", True),
+        ("", None, NO_CODE_GENERATED, False),
+        ("search {}", "GROOVY", NO_REPAIR_GENERATED, False),
+    ],
+    ids=["yaml-with-diagnostics", "groovy-with-diagnostics", "no-code-generated", "no-repair-generated"],
+)
+async def test_codegen_cache_reuses_results_with_diagnostics_but_not_failed_runs(code, code_format, error, reused):
     latest_job = SimpleNamespace(
         job_id=uuid4(),
         session_id=uuid4(),
         result={"format": code_format, "code": code},
-        errors=diagnostics,
+        errors=[error],
         created_at=datetime.now(),
     )
     repo = MagicMock()
     repo.get_job_by_input = AsyncMock(return_value=latest_job)
-    worker = AsyncMock()
+    fresh = {"format": "YAML", "code": "fresh"}
+    worker = AsyncMock(return_value=fresh)
     job_id = uuid4()
     with (
         patch("src.jobs.cache.async_session_maker", return_value=_AsyncSessionContext(MagicMock())),
@@ -220,11 +235,69 @@ async def test_codegen_cache_preserves_result_and_diagnostics(code, code_format)
             session_id=uuid4(),
             input_payload={},
             run_normal_worker=worker,
+            result_type=ConnectorCodeOutput,
         )
-    assert result == {"format": code_format, "code": code}
-    assert result is not latest_job.result
-    errors.assert_awaited_once_with(job_id, diagnostics[0])
-    worker.assert_not_awaited()
+    if reused:
+        assert result == {"format": code_format, "code": code}
+        assert result is not latest_job.result
+        errors.assert_awaited_once_with(job_id, error)
+        worker.assert_not_awaited()
+    else:
+        # A run that produced no code is not served from the cache: the next request runs again.
+        assert result is fresh
+        errors.assert_not_awaited()
+        worker.assert_awaited_once_with()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("job_type", "result_type", "stored", "error"),
+    [
+        (JobType.CODEGEN_SEARCH, ConnectorCodeOutput, {"format": "XML", "code": "x"}, "format (enum)"),
+        (JobType.CODEGEN_SEARCH, ConnectorCodeOutput, {"format": "YAML"}, "code (missing)"),
+        (
+            JobType.DISCOVERY_CANDIDATE_LINKS,
+            CandidateLinksOutput,
+            {"candidateLinks": [], "candidateLinksEnriched": [{"title": "t", "href": "h", "body": "b"}]},
+            "candidateLinksEnriched.0.query (missing)",
+        ),
+    ],
+    ids=["codegen-unknown-format", "codegen-without-code", "discovery-link-without-query"],
+)
+async def test_previous_result_that_breaks_its_type_is_not_reused(job_type, result_type, stored, error, caplog):
+    """The status endpoint would report such a result as corrupted, so the worker runs again."""
+    latest_job = SimpleNamespace(
+        job_id=uuid4(), session_id=uuid4(), result=stored, errors=["kept-out-of-the-new-job"], created_at=datetime.now()
+    )
+    repo = MagicMock()
+    repo.get_job_by_input = AsyncMock(return_value=latest_job)
+    fresh = {"value": "fresh"}
+    worker = AsyncMock(return_value=fresh)
+    with (
+        caplog.at_level(logging.WARNING),
+        patch("src.jobs.cache.async_session_maker", return_value=_AsyncSessionContext(MagicMock())),
+        patch("src.jobs.cache.JobRepository", return_value=repo),
+        patch("src.jobs.cache.lifecycle.update_job_progress", new_callable=AsyncMock) as progress,
+        patch("src.jobs.cache.lifecycle.append_job_error", new_callable=AsyncMock) as errors,
+    ):
+        result = await reuse_or_run(
+            job_type=job_type,
+            cache_policy=_cache_policy(job_type),
+            job_id=uuid4(),
+            session_id=uuid4(),
+            input_payload={},
+            run_normal_worker=worker,
+            result_type=result_type,
+        )
+
+    assert result is fresh
+    worker.assert_awaited_once_with()
+    progress.assert_not_awaited()
+    errors.assert_not_awaited()
+    logged = "\n".join(record.getMessage() for record in caplog.records)
+    assert f"does not match {result_type.__name__}" in logged
+    assert error in logged
+    assert "XML" not in logged
 
 
 @pytest.mark.asyncio
@@ -310,6 +383,49 @@ def _attribute_output(primary: dict, fallback: dict) -> dict:
         },
         "relevantDocumentations": [{"doc_id": primary["docId"], "chunk_id": primary["chunkId"]}],
     }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("matches", [True, False], ids=["remapped", "no-reference-matches"])
+async def test_session_documentation_reuse_runs_the_worker_when_no_reference_can_be_remapped(matches):
+    previous = {"chunkId": str(uuid4()), "docId": str(uuid4()), "url": "https://docs.example/users", "content": "Users"}
+    current = {**previous, "chunkId": str(uuid4()), "docId": str(uuid4())}
+    if not matches:
+        current["content"] = "Other content"
+    cached = {
+        "objectClasses": [],
+        "relevantDocumentations": [{"doc_id": previous["docId"], "chunk_id": previous["chunkId"]}],
+    }
+    latest_job = SimpleNamespace(
+        job_id=uuid4(), session_id=uuid4(), result=cached, errors=None, created_at=datetime.now()
+    )
+    job_repo = MagicMock()
+    job_repo.get_job_by_input = AsyncMock(return_value=latest_job)
+    doc_repo = MagicMock()
+    doc_repo.get_documentation_items_by_session = AsyncMock(return_value=[previous])
+    worker = AsyncMock(return_value={"fresh": True})
+    with (
+        patch("src.jobs.cache.async_session_maker", return_value=_AsyncSessionContext(MagicMock())),
+        patch("src.jobs.cache.JobRepository", return_value=job_repo),
+        patch("src.jobs.cache.DocumentationRepository", return_value=doc_repo),
+        patch("src.jobs.cache.lifecycle.update_job_progress", new_callable=AsyncMock),
+    ):
+        result = await reuse_or_run(
+            job_type=JobType.DIGESTER_OBJECT_CLASSES,
+            cache_policy=_cache_policy(JobType.DIGESTER_OBJECT_CLASSES),
+            job_id=uuid4(),
+            session_id=uuid4(),
+            input_payload={"documentationItems": [current]},
+            run_normal_worker=worker,
+        )
+
+    if matches:
+        worker.assert_not_awaited()
+        assert result["relevantDocumentations"] == [{"doc_id": current["docId"], "chunk_id": current["chunkId"]}]
+    else:
+        # Reuse would publish a result without any relevance, so the worker runs again.
+        assert result == {"fresh": True}
+        worker.assert_awaited_once_with()
 
 
 async def _reuse_attribute_job(previous_input, latest_result, current_input):

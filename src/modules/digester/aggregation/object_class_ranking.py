@@ -177,14 +177,14 @@ async def _sort_bucket_by_importance(
         )
         logger.debug("[Digester:ObjectClasses] Bucket sorting LLM raw (%s): %r", confidence_level, (sort_result or ""))
 
-        if sort_result and sort_result.objectClasses:
+        if sort_result and sort_result.object_classes:
             used: set[str] = set()
             sorted_bucket: List[RankedObjectClass] = []
 
             ordered_names = (
-                sort_result.objectClasses
+                sort_result.object_classes
                 if sql_compact
-                else [ranked.name for ranked in cast(ObjectClassesRankedResponse, sort_result).objectClasses]
+                else [ranked.name for ranked in cast(ObjectClassesRankedResponse, sort_result).object_classes]
             )
             for ranked_name in ordered_names:
                 key = ranked_name.strip().lower()
@@ -313,8 +313,8 @@ async def _deduplicate_and_sort_object_classes(
         )
         logger.debug("[Digester:ObjectClasses] Confidence LLM raw: %r", (confidence_result or ""))
 
-        if confidence_result and confidence_result.objectClasses:
-            for confidence_info in confidence_result.objectClasses:
+        if confidence_result and confidence_result.object_classes:
+            for confidence_info in confidence_result.object_classes:
                 key = confidence_info.name.strip().lower()
                 if key:
                     confidence_map[key] = confidence_info.confidence

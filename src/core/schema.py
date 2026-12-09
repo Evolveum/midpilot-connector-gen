@@ -2,9 +2,9 @@
 #
 # Licensed under the EUPL-1.2 or later.
 
-from typing import Any
+from typing import Annotated, Any, Optional
 
-from pydantic import BaseModel, ConfigDict, TypeAdapter
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, TypeAdapter
 from pydantic.alias_generators import to_camel
 
 
@@ -29,6 +29,44 @@ class StrictRequestModel(CamelCaseModel):
     """
 
     model_config = ConfigDict(extra="forbid")
+
+
+class StrictResponseModel(CamelCaseModel):
+    """
+    Base for response bodies built only for the HTTP response: unknown fields are rejected.
+
+    A handler that returns a dictionary with a key the model does not declare then fails,
+    instead of FastAPI dropping the key without notice.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+
+def _non_blank_text(value: str) -> str:
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("cannot be empty")
+    return stripped
+
+
+def _blank_text_as_none(value: Optional[str]) -> Optional[str]:
+    if value is None:
+        return None
+    return value.strip() or None
+
+
+def _none_as_empty_list(value: Any) -> Any:
+    return [] if value is None else value
+
+
+NonBlankText = Annotated[str, AfterValidator(_non_blank_text)]
+"""Text without surrounding whitespace. Blank text is rejected."""
+
+OptionalText = Annotated[Optional[str], AfterValidator(_blank_text_as_none)]
+"""Text without surrounding whitespace. Blank text becomes ``None``."""
+
+NoneAsEmptyList = BeforeValidator(_none_as_empty_list)
+"""For a list field: ``null`` is read as an empty list."""
 
 
 def validate_pydantic_object(obj: Any, model: Any) -> Any:

@@ -8,9 +8,10 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Path, Query
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.api.responses import build_typed_job_status_response
+from src.api.responses import MessageResponse, build_typed_job_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
 from src.jobs.schema import JobCreateResponse, JobStatusMultiDocResponse
@@ -20,6 +21,14 @@ from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.session_keys import CONNECTIVITY_ENDPOINT
 
 router = APIRouter(tags=["Digester: Connectivity Endpoint"])
+
+
+class ConnectivityEndpointJobStatusResponse(JobStatusMultiDocResponse):
+    """Job status with its finished result exposed in OpenAPI."""
+
+    result: Optional[ConnectivityEndpointResponse] = Field(
+        default=None, description="Connectivity endpoints when the job is finished."
+    )
 
 
 @router.post(
@@ -49,7 +58,7 @@ async def extract_connectivity_endpoint(
 
 @router.get(
     "/{session_id}/connectivity-endpoint",
-    response_model=JobStatusMultiDocResponse,
+    response_model=ConnectivityEndpointJobStatusResponse,
     summary="Get connectivity endpoint extraction status",
 )
 async def get_connectivity_endpoint_status(
@@ -72,12 +81,15 @@ async def get_connectivity_endpoint_status(
         job_label="connectivity endpoint",
     )
 
-    response = await build_typed_job_status_response(resolved_job_id, ConnectivityEndpointResponse)
+    response = await build_typed_job_status_response(
+        resolved_job_id, ConnectivityEndpointResponse, ConnectivityEndpointJobStatusResponse
+    )
     return await results.refresh_connectivity_endpoint_status(db, repo, response, session_id)
 
 
 @router.put(
     "/{session_id}/connectivity-endpoint",
+    response_model=MessageResponse,
     summary="Override connectivity test endpoint",
 )
 async def override_connectivity_endpoint(

@@ -5,7 +5,7 @@
 import uuid
 from typing import Any, List, Literal, Optional
 
-from pydantic import BaseModel, Field, HttpUrl, field_validator
+from pydantic import AliasChoices, BaseModel, Field
 
 from src.core.schema import CamelCaseModel
 
@@ -32,32 +32,6 @@ def normalize_count(value: Any) -> Any:
     return value
 
 
-class SummaryOutput(BaseModel):
-    """
-    Schema for LLM output containing summary, endpoint count, and high-level documentation flags.
-    """
-
-    summary: str = Field(description="The generated summary of the content")
-    num_endpoints: Optional[int] = Field(default=None, description="The number of endpoints defined in the content")
-    has_authentication: bool = Field(description="Indicates if the content contains detailed authentication methods")
-    is_overview: bool = Field(description="Indicates if the content is an overview/introduction documentation")
-    is_index: bool = Field(description="Indicates if the content is a navigational/index documentation")
-
-    @field_validator("num_endpoints", mode="before")
-    @classmethod
-    def normalize_num_endpoints(cls, value: Any) -> Any:
-        return normalize_count(value)
-
-    def to_dict(self) -> dict:
-        return {
-            "summary": self.summary,
-            "num_endpoints": self.num_endpoints,
-            "has_authentication": self.has_authentication,
-            "is_overview": self.is_overview,
-            "is_index": self.is_index,
-        }
-
-
 class ReferenceItem(BaseModel):
     """
     Individual reference item extracted from documentation.
@@ -66,13 +40,6 @@ class ReferenceItem(BaseModel):
     url: str = Field(description="The URL of the reference")
     description: str = Field(description="Description or context for the reference")
     number: int = Field(description="Unique number assigned to the reference for citation")
-
-    def to_dict(self) -> dict:
-        return {
-            "url": self.url,
-            "description": self.description,
-            "number": self.number,
-        }
 
 
 class DocumentationReferences(BaseModel):
@@ -87,13 +54,35 @@ class DocumentationReferences(BaseModel):
     references_markdown: str = Field(description="Markdown of references in the format from the crawl4ai generator")
     text_with_citations: str = Field(description="Markdown string containing in-text citations")
 
-    def to_dict(self) -> dict:
-        return {
-            "documentation_url": self.documentation_url,
-            "references": [ref.to_dict() for ref in self.references],
-            "references_markdown": self.references_markdown,
-            "text_with_citations": self.text_with_citations,
-        }
+
+class DocumentationItem(CamelCaseModel):
+    """Unified documentation item that can come from scraper or user upload."""
+
+    chunk_id: uuid.UUID = Field(
+        default_factory=uuid.uuid4,
+        description="Unique identifier for this documentation chunk",
+    )
+    doc_id: Optional[uuid.UUID] = Field(
+        None,
+        description="Document identifier shared across chunks from the same source document",
+    )
+    source: str = Field(..., description="Source type: 'scraper' or 'upload'")
+    scrape_job_ids: Optional[list[uuid.UUID]] = Field(
+        None,
+        description="List of scrape job IDs that created or needed this documentation item",
+    )
+    url: Optional[str] = Field(None, description="URL for scraped documentation, null for uploads")
+    summary: Optional[str] = Field(None, description="Summary of the content")
+    content: str = Field(..., description="The actual documentation text")
+    metadata: dict[str, Any] = Field(
+        default_factory=dict,
+        serialization_alias="@metadata",
+        validation_alias=AliasChoices("@metadata", "metadata"),
+        description=(
+            "Additional metadata: chunk_number, num_endpoints, token_count, character_count, content_type, tags, "
+            "category. Serialized as '@metadata'"
+        ),
+    )
 
 
 class SavedDocumentation(CamelCaseModel):
@@ -105,18 +94,3 @@ class SavedDocumentation(CamelCaseModel):
     id: uuid.UUID = Field(default_factory=uuid.uuid4)
     content_type: Optional[str] = None
     content: Optional[str] = None
-    documentation_references: Optional[DocumentationReferences] = None
-    summary: Optional[SummaryOutput] = None
-    links: Optional[List[HttpUrl]] = None
-
-    def to_dict(self) -> dict:
-        return {
-            "url": str(self.url),
-            "contentType": self.content_type,
-            "content": self.content,
-            "documentationReferences": (
-                self.documentation_references.to_dict() if self.documentation_references else None
-            ),
-            "summary": self.summary.to_dict() if self.summary else None,
-            "links": [str(link) for link in self.links] if self.links else None,
-        }

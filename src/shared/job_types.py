@@ -91,6 +91,8 @@ class JobCachePolicy:
 
     window: CacheWindow
     reuse: CacheReuse
+    failure_errors: frozenset[str] = frozenset()
+    """Job errors that report a failed run. A result that carries one is never reused."""
 
 
 @dataclass(frozen=True)
@@ -114,9 +116,9 @@ class UnknownJobTypeError(ValueError):
         self.job_type = job_type
 
 
-def _cached(window: CacheWindow, reuse: CacheReuse) -> JobTypePolicy:
+def _cached(window: CacheWindow, reuse: CacheReuse, failure_errors: frozenset[str] = frozenset()) -> JobTypePolicy:
     return JobTypePolicy(
-        cache=JobCachePolicy(window=window, reuse=reuse),
+        cache=JobCachePolicy(window=window, reuse=reuse, failure_errors=failure_errors),
         produces_documentation=False,
         progress_counters=ProgressCounters.DOCUMENTS,
     )
@@ -124,7 +126,19 @@ def _cached(window: CacheWindow, reuse: CacheReuse) -> JobTypePolicy:
 
 _DIGESTER_SESSION_RELEVANCE = _cached(CacheWindow.DIGESTER_INPUT, CacheReuse.SESSION_DOCUMENTATION_RELEVANCE)
 _DIGESTER_SELECTION_RELEVANCE = _cached(CacheWindow.DIGESTER_INPUT, CacheReuse.STORED_SELECTION_RELEVANCE)
-_CODEGEN = _cached(CacheWindow.DISCOVERY_INPUT, CacheReuse.RESULT_WITH_ERRORS)
+# Codegen job errors for a run that produced no code. They live here because the cache policy
+# below refers to them, and codegen appends them to the job.
+NO_CODE_GENERATED = (
+    "No connector code was generated. Review the application documentation for this operation "
+    "and retry with skipCache=true."
+)
+NO_REPAIR_GENERATED = "No connector repair was generated. The supplied code has been preserved."
+
+_CODEGEN = _cached(
+    CacheWindow.DISCOVERY_INPUT,
+    CacheReuse.RESULT_WITH_ERRORS,
+    failure_errors=frozenset({NO_CODE_GENERATED, NO_REPAIR_GENERATED}),
+)
 
 JOB_TYPE_POLICIES: Mapping[JobType, JobTypePolicy] = MappingProxyType(
     {

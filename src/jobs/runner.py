@@ -9,7 +9,7 @@ import inspect
 import logging
 import time
 from collections.abc import Mapping, Sequence
-from typing import Any, Awaitable, Callable, Dict, Optional, Tuple, Union
+from typing import Any, Awaitable, Callable, Dict, Optional, Tuple, Union, get_type_hints
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -199,6 +199,7 @@ async def _run_claimed_job(claimed_job: ClaimedJob) -> None:
             session_id=claimed_job.session_id,
             input_payload=input_payload,
             run_normal_worker=run_normal_worker,
+            result_type=get_type_hints(worker).get("return"),
         )
     else:
         result_dict = await run_normal_worker()

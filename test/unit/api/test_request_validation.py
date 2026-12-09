@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
-from fastapi.responses import JSONResponse
+from fastapi.responses import PlainTextResponse
 from fastapi.routing import RouteContext, iter_route_contexts
 from fastapi.testclient import TestClient
 
@@ -37,8 +37,9 @@ PATH_VALUES = {
 FREE_FORM_FIELDS = {"scimContext", "metadata"}
 
 
-async def _accepted(**_: Any) -> JSONResponse:
-    return JSONResponse({"accepted": True})
+async def _accepted(**_: Any) -> PlainTextResponse:
+    # Not JSON, so the response check, which needs a real response, leaves it alone.
+    return PlainTextResponse("accepted")
 
 
 def _api_routes(app: Any) -> list[RouteContext]:

@@ -8,6 +8,7 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Path, Query
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.responses import build_typed_job_status_response
@@ -20,6 +21,14 @@ from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.session_keys import AUTH
 
 router = APIRouter(tags=["Digester: Auth"])
+
+
+class AuthJobStatusResponse(JobStatusMultiDocResponse):
+    """Job status with its finished result exposed in OpenAPI."""
+
+    result: Optional[AuthResponse[AuthInfo]] = Field(
+        default=None, description="Authentication methods when the job is finished."
+    )
 
 
 @router.post(
@@ -49,7 +58,7 @@ async def extract_auth(
 
 @router.get(
     "/{session_id}/auth",
-    response_model=JobStatusMultiDocResponse,
+    response_model=AuthJobStatusResponse,
     summary="Get auth extraction status",
 )
 async def get_auth_status(
@@ -71,4 +80,4 @@ async def get_auth_status(
         job_label="auth",
     )
 
-    return await build_typed_job_status_response(resolved_job_id, AuthResponse[AuthInfo])
+    return await build_typed_job_status_response(resolved_job_id, AuthResponse[AuthInfo], AuthJobStatusResponse)
