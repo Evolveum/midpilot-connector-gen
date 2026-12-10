@@ -84,7 +84,7 @@ async def protocol_store():
 def ranking_llm():
     ranking = "src.modules.digester.aggregation.object_class_ranking"
     confidence = SimpleNamespace(
-        objectClasses=[
+        object_classes=[
             SimpleNamespace(name=name, confidence=ConfidenceLevel.MEDIUM)
             for name in ["Group", "User", "GroupMembers", "EnterpriseGroup"]
         ]

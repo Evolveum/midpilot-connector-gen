@@ -15,7 +15,7 @@ from uuid import UUID
 from src.database.repositories.session_repository import SessionRepository
 from src.jobs import job_input_reference, persist_job_pointer, schedule_coroutine_job
 from src.modules.discovery import service
-from src.modules.discovery.schema import CandidateLinksInput
+from src.modules.discovery.schema import CandidateLinksJobInput
 from src.shared.job_types import JobType
 from src.shared.session_keys import DISCOVERY
 
@@ -24,7 +24,7 @@ async def schedule_candidate_link_discovery(
     *,
     repo: SessionRepository,
     session_id: UUID,
-    request: CandidateLinksInput,
+    request: CandidateLinksJobInput,
 ) -> UUID:
     input_payload = request.model_dump(by_alias=True)
 

@@ -53,7 +53,7 @@ async def extract_object_classes_raw(
     """
 
     def parse_fn(result: ObjectClassesExtendedResponse) -> List[ExtendedObjectClass]:
-        return result.objectClasses or []
+        return result.object_classes or []
 
     extracted, has_relevant_data = await extract_single_chunk(
         schema=schema,

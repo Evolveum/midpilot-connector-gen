@@ -4,24 +4,34 @@
 
 """Digester object-class endpoint endpoints."""
 
-from typing import Any, Dict, Optional
+from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Path, Query
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.api.responses import build_typed_job_status_response
+from src.api.request_validation import entity_name_path
+from src.api.responses import ObjectClassMessageResponse, build_typed_job_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
 from src.documents.normalize import normalize_object_class_name
 from src.jobs.schema import JobCreateResponse, JobStatusMultiDocResponse
 from src.modules.digester import orchestration, results
-from src.modules.digester.schemas import EndpointResponse
+from src.modules.digester.schemas import EndpointResponse, EndpointsOverride
 from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.enums import ApiType
 from src.shared.session_keys import endpoints_keys
 
 router = APIRouter(tags=["Digester: Endpoints"])
+
+
+class EndpointsJobStatusResponse(JobStatusMultiDocResponse):
+    """Job status with its finished result exposed in OpenAPI."""
+
+    result: Optional[EndpointResponse] = Field(
+        default=None, description="Extracted endpoints when the job is finished."
+    )
 
 
 @router.post(
@@ -31,7 +41,7 @@ router = APIRouter(tags=["Digester: Endpoints"])
 )
 async def extract_class_endpoints(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     skip_cache: bool = Query(False, alias="skipCache", description="Whether to skip cached data"),
     api_type: Optional[ApiType] = Query(
         None,
@@ -66,12 +76,12 @@ async def extract_class_endpoints(
 
 @router.get(
     "/{session_id}/classes/{object_class}/endpoints",
-    response_model=JobStatusMultiDocResponse,
+    response_model=EndpointsJobStatusResponse,
     summary="Get endpoints extraction status",
 )
 async def get_class_endpoints_status(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     jobId: Optional[UUID] = Query(None, description="Job ID (optional)"),
     db: AsyncSession = DbSession,
 ):
@@ -91,18 +101,19 @@ async def get_class_endpoints_status(
         not_found_detail=f"No endpoints job found for {object_class} in session {session_id}",
     )
 
-    response = await build_typed_job_status_response(resolved_job_id, EndpointResponse)
+    response = await build_typed_job_status_response(resolved_job_id, EndpointResponse, EndpointsJobStatusResponse)
     return await results.refresh_endpoints_status(db, repo, response, session_id, object_class)
 
 
 @router.put(
     "/{session_id}/classes/{object_class}/endpoints",
+    response_model=ObjectClassMessageResponse,
     summary="Override endpoints for object class",
 )
 async def override_class_endpoints(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
-    endpoints: Dict[str, Any] = Body(..., description="Endpoints data as JSON"),
+    object_class: str = entity_name_path(description="Object class name"),
+    endpoints: EndpointsOverride = Body(..., description="Endpoints data as JSON"),
     db: AsyncSession = DbSession,
 ):
     """
@@ -112,7 +123,8 @@ async def override_class_endpoints(
     await ensure_session_exists(repo, session_id)
 
     object_class = normalize_object_class_name(object_class)
-    await results.store_endpoints_override(db, repo, session_id, object_class, endpoints)
+    payload = endpoints.model_dump(by_alias=True, exclude_unset=True, mode="json")
+    await results.store_endpoints_override(db, repo, session_id, object_class, payload)
 
     return {
         "message": f"Endpoints for {object_class} overridden successfully",

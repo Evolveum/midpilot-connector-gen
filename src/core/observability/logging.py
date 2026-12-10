@@ -4,12 +4,16 @@
 
 """Application logging configuration."""
 
+import copy
 import logging
 import sys
-from typing import Any, Iterable, Mapping
+import traceback
+from typing import Any, Final, Iterable, Mapping
 from uuid import UUID
 
 from colorlog import ColoredFormatter
+from fastapi.exceptions import ValidationException
+from pydantic import ValidationError
 
 from src.config import config
 from src.core.observability.correlation import current_correlation
@@ -25,6 +29,15 @@ _MISSING_CORRELATION_ID = "-" * _CORRELATION_ID_LENGTH
 # Successful responses below this status are eligible for access-log exclusion;
 # client and server errors are always logged, whatever the path.
 _ACCESS_LOG_ERROR_STATUS = 400
+
+# Client libraries that log request contents at DEBUG (openai writes the whole request,
+# prompt included; httpcore the response headers). They never go below INFO, so a debug
+# run of the application does not put documentation or midPoint errors into the log.
+# httpx and langfuse are left alone: importing langfuse already sets both to WARNING.
+PAYLOAD_LOGGING_LIBRARIES = ("openai", "httpcore")
+
+# Errors named by describe_validation_error; the rest are only counted.
+_MAX_DESCRIBED_VALIDATION_ERRORS: Final[int] = 5
 
 
 def get_configured_log_level_name() -> str:
@@ -48,6 +61,59 @@ class CorrelationFilter(logging.Filter):
 
 def _shorten(correlation_id: UUID | None) -> str:
     return _MISSING_CORRELATION_ID if correlation_id is None else str(correlation_id)[:_CORRELATION_ID_LENGTH]
+
+
+def describe_validation_error(exc: ValidationError | ValidationException) -> str:
+    """Name the failed fields and error types without the rejected values."""
+    if isinstance(exc, ValidationError):
+        errors: Iterable[Any] = exc.errors(include_url=False, include_context=False, include_input=False)
+    else:
+        errors = exc.errors()
+    described = [f"{'.'.join(str(part) for part in error['loc']) or '<root>'} ({error['type']})" for error in errors]
+    return f"{len(described)} validation error(s): {', '.join(described[:_MAX_DESCRIBED_VALIDATION_ERRORS])}"
+
+
+class ValidationErrorFilter(logging.Filter):
+    """Write validation errors without the rejected values.
+
+    Pydantic quotes a part of each rejected value in the error text, FastAPI the whole
+    value of an invalid response. Both reach the log as message arguments and in
+    tracebacks, also in those written by Hypercorn, so they are replaced here and not
+    at the call sites. The record is copied because other handlers may share it.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool | logging.LogRecord:
+        redacted = copy.copy(record)
+        if isinstance(record.args, tuple):
+            redacted.args = tuple(
+                describe_validation_error(arg) if isinstance(arg, (ValidationError, ValidationException)) else arg
+                for arg in record.args
+            )
+
+        error = record.exc_info[1] if record.exc_info else None
+        validation_errors = [
+            exc for exc in _exception_chain(error) if isinstance(exc, (ValidationError, ValidationException))
+        ]
+        if error is not None and validation_errors:
+            # The formatter uses exc_text as it is when it is already set.
+            text = "".join(traceback.format_exception(error)).rstrip("\n")
+            for exc in validation_errors:
+                text = text.replace(str(exc), describe_validation_error(exc))
+            redacted.exc_text = text
+        return redacted
+
+
+def _exception_chain(exc: BaseException | None) -> list[BaseException]:
+    """Return the exception with its causes and contexts, each of them once."""
+    chain: list[BaseException] = []
+    pending = [exc]
+    while pending:
+        current = pending.pop()
+        if current is None or any(current is known for known in chain):
+            continue
+        chain.append(current)
+        pending += [current.__cause__, current.__context__]
+    return chain
 
 
 class AccessLogPathFilter(logging.Filter):
@@ -121,6 +187,10 @@ def setup_logging() -> logging.Logger:
             handler.setFormatter(color_formatter)
 
     _install_filter(root_logger.handlers, CorrelationFilter())
+    _install_filter(root_logger.handlers, ValidationErrorFilter())
+
+    for library in PAYLOAD_LOGGING_LIBRARIES:
+        logging.getLogger(library).setLevel(max(level, logging.INFO))
 
     hypercorn_access = logging.getLogger("hypercorn.access")
     hypercorn_error = logging.getLogger("hypercorn.error")

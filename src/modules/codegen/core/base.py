@@ -39,12 +39,7 @@ from src.modules.codegen.prompts.cleanup_prompts import (
     get_yaml_cleanup_user_prompt,
 )
 from src.modules.codegen.prompts.validation_error_prompts import build_validation_error_block
-from src.modules.codegen.repair import (
-    NO_CODE_GENERATED,
-    NO_REPAIR_GENERATED,
-    build_repair_prompt_vars,
-    get_repair_initial_result,
-)
+from src.modules.codegen.repair import build_repair_prompt_vars, get_repair_initial_result
 from src.modules.codegen.schema import CodegenRepairContext, EndpointsPayload, FallbackArtifact, OperationConfig
 from src.modules.codegen.utils.connector_code_validation import (
     collect_connector_code_errors,
@@ -55,6 +50,7 @@ from src.modules.codegen.utils.prompt_records import strip_relevant_documentatio
 from src.modules.digester.schemas import EndpointResponse
 from src.shared.content_types import is_conndev_documentation_item
 from src.shared.enums import JobStage
+from src.shared.job_types import NO_CODE_GENERATED, NO_REPAIR_GENERATED
 
 logger = logging.getLogger(__name__)
 

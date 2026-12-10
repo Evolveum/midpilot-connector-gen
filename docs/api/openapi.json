@@ -38,9 +38,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Session Summary Api V1 Session  Session Id  Get"
+                  "$ref": "#/components/schemas/SessionSummaryResponse"
                 }
               }
             }
@@ -180,9 +178,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Delete Session Api V1 Session  Session Id  Delete"
+                  "$ref": "#/components/schemas/MessageResponse"
                 }
               }
             }
@@ -233,9 +229,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Session Jobs Api V1 Session  Session Id  Jobs Get"
+                  "$ref": "#/components/schemas/SessionJobsResponse"
                 }
               }
             }
@@ -313,9 +307,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Documentation Upload Status Api V1 Session  Session Id  Documentation Status Get"
+                  "$ref": "#/components/schemas/DocumentationUploadStatusResponse"
                 }
               }
             }
@@ -429,9 +421,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Upload Documentation Api V1 Session  Session Id  Documentation Post"
+                  "$ref": "#/components/schemas/DocumentationUploadResponse"
                 }
               }
             }
@@ -502,9 +492,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Replace Documentation Api V1 Session  Session Id  Documentation Put"
+                  "$ref": "#/components/schemas/DocumentationUploadResponse"
                 }
               }
             }
@@ -553,9 +541,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Delete Documentation Api V1 Session  Session Id  Documentation Delete"
+                  "$ref": "#/components/schemas/MessageResponse"
                 }
               }
             }
@@ -758,9 +744,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Upload Documentation By Id Api V1 Session  Session Id  Documentation  Documentation Id  Post"
+                  "$ref": "#/components/schemas/DocumentationUploadResponse"
                 }
               }
             }
@@ -820,7 +804,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Documentation"
+                "$ref": "#/components/schemas/DocumentationImport"
               }
             }
           }
@@ -831,9 +815,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Import Documentation By Id Api V1 Session  Session Id  Documentation  Documentation Id  Put"
+                  "$ref": "#/components/schemas/DocumentationImportResponse"
                 }
               }
             }
@@ -894,9 +876,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Delete Documentation Item Api V1 Session  Session Id  Documentation  Documentation Id  Delete"
+                  "$ref": "#/components/schemas/DocumentationDeleteResponse"
                 }
               }
             }
@@ -939,6 +919,20 @@
               "title": "Session Id"
             },
             "description": "Session ID"
+          },
+          {
+            "name": "skipCache",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Sent by midPoint. Accepted and ignored; use skipCache in the request body.",
+              "deprecated": true,
+              "default": false,
+              "title": "Skipcache"
+            },
+            "description": "Sent by midPoint. Accepted and ignored; use skipCache in the request body.",
+            "deprecated": true
           }
         ],
         "requestBody": {
@@ -1025,7 +1019,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatusStageResponse"
+                  "$ref": "#/components/schemas/DiscoveryJobStatusResponse"
                 }
               }
             }
@@ -1068,6 +1062,20 @@
               "title": "Session Id"
             },
             "description": "Session ID"
+          },
+          {
+            "name": "skipCache",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Sent by midPoint. Accepted and ignored; use skipCache in the request body.",
+              "deprecated": true,
+              "default": false,
+              "title": "Skipcache"
+            },
+            "description": "Sent by midPoint. Accepted and ignored; use skipCache in the request body.",
+            "deprecated": true
           }
         ],
         "requestBody": {
@@ -1154,7 +1162,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatusIterationResponse"
+                  "$ref": "#/components/schemas/ScrapeJobStatusResponse"
                 }
               }
             }
@@ -1321,7 +1329,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatusMultiDocResponse"
+                  "$ref": "#/components/schemas/ObjectClassesJobStatusResponse"
                 }
               }
             }
@@ -1369,10 +1377,8 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "Object classes data as JSON",
-                "title": "Object Classes Data"
+                "$ref": "#/components/schemas/ObjectClassesOverride",
+                "description": "Object classes data as JSON"
               }
             }
           }
@@ -1382,7 +1388,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
               }
             }
           },
@@ -1431,6 +1439,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -1443,9 +1454,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Specific Object Class Api V1 Digester  Session Id  Classes  Object Class  Get"
+                  "$ref": "#/components/schemas/ObjectClassDetailResponse"
                 }
               }
             }
@@ -1493,6 +1502,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -1504,10 +1516,8 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "Object class data as JSON",
-                "title": "Object Class Data"
+                "$ref": "#/components/schemas/ObjectClassDetailOverride",
+                "description": "Object class data as JSON"
               }
             }
           }
@@ -1517,7 +1527,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
               }
             }
           },
@@ -1565,8 +1577,12 @@
             "schema": {
               "type": "string",
               "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
+              "description": "Object class name",
               "title": "Object Class"
-            }
+            },
+            "description": "Object class name"
           },
           {
             "name": "method",
@@ -1611,6 +1627,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -1688,6 +1705,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name (e.g., 'User', 'Group')",
               "title": "Object Class"
             },
@@ -1778,6 +1798,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -1857,6 +1880,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -1868,9 +1894,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "Attributes schema as JSON",
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AttributesOverride"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AttributeMapOverride"
+                  }
+                ],
+                "description": "Attributes as the GET result or as a direct map",
                 "title": "Attributes"
               }
             }
@@ -1881,7 +1913,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ObjectClassMessageResponse"
+                }
               }
             }
           },
@@ -1930,6 +1964,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -2020,6 +2057,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -2051,7 +2091,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatusMultiDocResponse"
+                  "$ref": "#/components/schemas/EndpointsJobStatusResponse"
                 }
               }
             }
@@ -2099,6 +2139,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -2110,10 +2153,8 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "Endpoints data as JSON",
-                "title": "Endpoints"
+                "$ref": "#/components/schemas/EndpointsOverride",
+                "description": "Endpoints data as JSON"
               }
             }
           }
@@ -2123,7 +2164,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ObjectClassMessageResponse"
+                }
               }
             }
           },
@@ -2253,7 +2296,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatusMultiDocResponse"
+                  "$ref": "#/components/schemas/RelationsJobStatusResponse"
                 }
               }
             }
@@ -2301,7 +2344,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RelationsResponse",
+                "$ref": "#/components/schemas/RelationsOverride",
                 "description": "Relations data as JSON"
               }
             }
@@ -2312,7 +2355,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
               }
             }
           },
@@ -2442,7 +2487,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatusMultiDocResponse"
+                  "$ref": "#/components/schemas/ConnectivityEndpointJobStatusResponse"
                 }
               }
             }
@@ -2490,7 +2535,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ConnectivityEndpointResponse",
+                "$ref": "#/components/schemas/ConnectivityEndpointsOverride",
                 "description": "Connectivity endpoint payload"
               }
             }
@@ -2501,7 +2546,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
               }
             }
           },
@@ -2631,7 +2678,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatusMultiDocResponse"
+                  "$ref": "#/components/schemas/AuthJobStatusResponse"
                 }
               }
             }
@@ -2762,7 +2809,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatusMultiDocResponse"
+                  "$ref": "#/components/schemas/MetadataJobStatusResponse"
                 }
               }
             }
@@ -2810,7 +2857,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/InfoResponse",
+                "$ref": "#/components/schemas/InfoOverride",
                 "description": "Info metadata payload as JSON"
               }
             }
@@ -2821,7 +2868,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
               }
             }
           },
@@ -2979,7 +3028,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatusMultiDocResponse"
+                  "$ref": "#/components/schemas/ConnectorCodeJobStatusResponse"
                 }
               }
             }
@@ -3038,7 +3087,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
               }
             }
           },
@@ -3087,6 +3138,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3129,7 +3183,7 @@
               "schema": {
                 "anyOf": [
                   {
-                    "$ref": "#/components/schemas/CodegenRepairContext"
+                    "$ref": "#/components/schemas/NativeSchemaCodegenInput"
                   },
                   {
                     "type": "null"
@@ -3194,6 +3248,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3225,7 +3282,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatusStageResponse"
+                  "$ref": "#/components/schemas/NativeSchemaJobStatusResponse"
                 }
               }
             }
@@ -3273,6 +3330,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3295,7 +3355,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ObjectClassMessageResponse"
+                }
               }
             }
           },
@@ -3344,6 +3406,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3461,6 +3526,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3502,7 +3570,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatusMultiDocResponse"
+                  "$ref": "#/components/schemas/ConnectorCodeJobStatusResponse"
                 }
               }
             }
@@ -3550,6 +3618,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3582,7 +3653,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ObjectClassMessageResponse"
+                }
               }
             }
           },
@@ -3631,6 +3704,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3738,6 +3814,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3769,7 +3848,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatusMultiDocResponse"
+                  "$ref": "#/components/schemas/ConnectorCodeJobStatusResponse"
                 }
               }
             }
@@ -3817,6 +3896,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3839,7 +3921,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ObjectClassMessageResponse"
+                }
               }
             }
           },
@@ -3888,6 +3972,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -3995,6 +4082,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -4026,7 +4116,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatusMultiDocResponse"
+                  "$ref": "#/components/schemas/ConnectorCodeJobStatusResponse"
                 }
               }
             }
@@ -4074,6 +4164,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -4096,7 +4189,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ObjectClassMessageResponse"
+                }
               }
             }
           },
@@ -4145,6 +4240,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -4252,6 +4350,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -4283,7 +4384,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatusMultiDocResponse"
+                  "$ref": "#/components/schemas/ConnectorCodeJobStatusResponse"
                 }
               }
             }
@@ -4331,6 +4432,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class name",
               "title": "Object Class"
             },
@@ -4353,7 +4457,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ObjectClassMessageResponse"
+                }
               }
             }
           },
@@ -4402,6 +4508,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Relation name",
               "title": "Relation Name"
             },
@@ -4474,6 +4583,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Relation name",
               "title": "Relation Name"
             },
@@ -4505,7 +4617,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatusMultiDocResponse"
+                  "$ref": "#/components/schemas/ConnectorCodeJobStatusResponse"
                 }
               }
             }
@@ -4553,6 +4665,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Relation name",
               "title": "Relation Name"
             },
@@ -4575,7 +4690,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RelationMessageResponse"
+                }
               }
             }
           },
@@ -4624,6 +4741,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class whose generated connector scripts should be fixed.",
               "title": "Objectclass"
             },
@@ -4646,6 +4766,20 @@
               "title": "Apitype"
             },
             "description": "Override the API protocol (REST/SCIM/SQL); falls back to the detected apiType when omitted."
+          },
+          {
+            "name": "skipCache",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Sent by midPoint. Accepted and ignored; a fix is never served from the cache.",
+              "deprecated": true,
+              "default": false,
+              "title": "Skipcache"
+            },
+            "description": "Sent by midPoint. Accepted and ignored; a fix is never served from the cache.",
+            "deprecated": true
           }
         ],
         "requestBody": {
@@ -4713,6 +4847,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\x00-\\x20\\x7f][^\\x00-\\x1f\\x7f]*$",
               "description": "Object class whose connector fix status should be returned.",
               "title": "Objectclass"
             },
@@ -4744,7 +4881,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatusMultiDocResponse"
+                  "$ref": "#/components/schemas/ConnectorFixJobStatusResponse"
                 }
               }
             }
@@ -4810,9 +4947,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Health Health Get"
+                  "$ref": "#/components/schemas/HealthResponse"
                 }
               }
             }
@@ -5444,6 +5579,316 @@
         "title": "AttributeJobStatusResponse",
         "description": "Attribute status response with its finished result exposed in OpenAPI."
       },
+      "AttributeMapOverride": {
+        "properties": {
+          "scimContext": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scimcontext"
+          },
+          "sqlContext": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqlContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": {
+          "$ref": "#/components/schemas/AttributeOverride"
+        },
+        "type": "object",
+        "title": "AttributeMapOverride",
+        "description": "Attributes as a direct map. Every key except the two contexts is an attribute name."
+      },
+      "AttributeOverride": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Optional copy of the key in the attribute map."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format"
+          },
+          "mandatory": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mandatory"
+          },
+          "updatable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatable"
+          },
+          "creatable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creatable"
+          },
+          "readable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readable"
+          },
+          "multivalue": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Multivalue"
+          },
+          "returnedByDefault": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returnedbydefault"
+          },
+          "relevantDocumentations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RelevantDocumentationOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevantdocumentations"
+          },
+          "relevant_sequences": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AttributeSequenceOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevant Sequences"
+          },
+          "scimAttribute": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scimattribute",
+            "description": "Source SCIM attribute or path."
+          },
+          "databaseCatalog": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Databasecatalog"
+          },
+          "databaseSchema": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Databaseschema"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table",
+            "description": "Physical table of a SQL attribute."
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column",
+            "description": "Physical column of a SQL attribute."
+          },
+          "primaryKey": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primarykey"
+          },
+          "foreignKey": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqlForeignKey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "databaseType": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Databasetype"
+          },
+          "nullable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nullable"
+          },
+          "unique": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unique"
+          },
+          "generated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated"
+          },
+          "defaultValue": {
+            "title": "Defaultvalue"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AttributeOverride",
+        "description": "Attribute of a REST, SCIM or SQL object class. The key in the attribute map is its name."
+      },
       "AttributeResponse": {
         "properties": {
           "attributes": {
@@ -5486,6 +5931,277 @@
         "title": "AttributeResponse",
         "description": "Attribute map for a specific object class where each key is the property name.\nReturn an empty map when the object class has no properties in the fragment."
       },
+      "AttributeSequenceOverride": {
+        "properties": {
+          "startSequence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startsequence"
+          },
+          "endSequence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endsequence"
+          },
+          "docId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docid"
+          },
+          "chunkId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunkid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AttributeSequenceOverride",
+        "description": "Part of a documentation chunk that describes an attribute."
+      },
+      "AttributesOverride": {
+        "properties": {
+          "attributes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AttributeOverride"
+            },
+            "type": "object",
+            "title": "Attributes"
+          },
+          "scimContext": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scimcontext"
+          },
+          "sqlContext": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqlContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "attributes"
+        ],
+        "title": "AttributesOverride",
+        "description": "Attributes in the shape of the GET result."
+      },
+      "AuthInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Full name of the authentication method exactly as written in the docs/security scheme. Preserve original casing (e.g., 'BasicAuth', 'Bearer token', 'OAuth 2.0')."
+          },
+          "type": {
+            "$ref": "#/components/schemas/AuthType",
+            "description": "Normalized auth type. Allowed values: 'basic', 'bearer', 'jwtBearer', 'oauth2ClientCredentials', 'oauth2Password', 'oauth2Jwt', 'oauth2Saml', 'apiKey', 'session', 'digest', 'hawk', 'awsSignature', 'mtls', 'ntlm', 'openidConnect', 'other'."
+          },
+          "relevantSequences": {
+            "items": {
+              "$ref": "#/components/schemas/DocSequenceItem"
+            },
+            "type": "array",
+            "title": "Relevantsequences",
+            "description": "List of relevant document sequences that support the presence of this auth method. "
+          },
+          "quirks": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quirks",
+            "description": "Short, verbatim notes about special behavior or non-standard aspects (e.g., header/cookie/name, required scopes/realms, token prefix, custom challenge/flow). Leave empty if not applicable.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "relevantSequences"
+        ],
+        "title": "AuthInfo",
+        "description": "Authentication mechanism with its metadata and supporting evidence sequences.\nThis is the main model used in the system for representing extracted auth methods."
+      },
+      "AuthJobStatusResponse": {
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Jobid",
+            "description": "Job identifier"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus",
+            "description": "Current status of the job"
+          },
+          "createdAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Createdat",
+            "description": "Job creation time (ISO 8601)"
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat",
+            "description": "Job start time (ISO 8601)"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat",
+            "description": "Last update time (ISO 8601)"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthResponse_AuthInfo_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Authentication methods when the job is finished."
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors",
+            "description": "Structured list of error lines/messages for pretty presentation. Each list item is a single error line. Backward-compatible with 'error' string."
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiDocProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Progress stage, message, and document counters."
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobId",
+          "status"
+        ],
+        "title": "AuthJobStatusResponse",
+        "description": "Job status with its finished result exposed in OpenAPI."
+      },
+      "AuthResponse_AuthInfo_": {
+        "properties": {
+          "auth": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AuthInfo"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auth",
+            "description": "List of authentication methods supported or referenced by the API."
+          }
+        },
+        "type": "object",
+        "title": "AuthResponse[AuthInfo]"
+      },
+      "AuthType": {
+        "type": "string",
+        "enum": [
+          "basic",
+          "bearer",
+          "jwtBearer",
+          "oauth2ClientCredentials",
+          "oauth2Password",
+          "oauth2Jwt",
+          "oauth2Saml",
+          "apiKey",
+          "session",
+          "digest",
+          "hawk",
+          "awsSignature",
+          "mtls",
+          "ntlm",
+          "openidConnect",
+          "other"
+        ],
+        "title": "AuthType"
+      },
       "AuthorizationCodegenInput": {
         "properties": {
           "midpointErrors": {
@@ -5516,13 +6232,69 @@
             "minItems": 1,
             "title": "Preferredauthorizations",
             "description": "Required user-selected authentication/authorization methods used to focus code generation."
+          },
+          "preferredEndpoints": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferredendpoints",
+            "description": "Sent by midPoint with every codegen request. Accepted and ignored here.",
+            "deprecated": true
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "preferredAuthorizations"
         ],
         "title": "AuthorizationCodegenInput"
+      },
+      "AvailabilityOverride": {
+        "properties": {
+          "baseApiEndpoint": {
+            "items": {
+              "$ref": "#/components/schemas/BaseApiEndpointOverride"
+            },
+            "type": "array",
+            "title": "Baseapiendpoint"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProtocolAvailability",
+            "default": "unknown"
+          },
+          "requiredPlan": {
+            "type": "string",
+            "title": "Requiredplan",
+            "default": ""
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/DetectionSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "default": 1.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AvailabilityOverride",
+        "description": "REST or SCIM connectivity info."
       },
       "BaseAPIEndpoint": {
         "properties": {
@@ -5535,6 +6307,26 @@
             "$ref": "#/components/schemas/EndpointType",
             "description": "'constant' if same for all deployments; 'dynamic' if varies per tenant/installation; empty string when unknown.",
             "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "uri"
+        ],
+        "title": "BaseAPIEndpoint",
+        "description": "Base API endpoint for the product. Distinguishes constant vs tenant-specific (dynamic)\nURLs, and which HTTP protocol (REST/SCIM) the endpoint serves."
+      },
+      "BaseApiEndpointOverride": {
+        "properties": {
+          "uri": {
+            "type": "string",
+            "title": "Uri",
+            "description": "Base URL or URI template of the API."
+          },
+          "type": {
+            "$ref": "#/components/schemas/EndpointType",
+            "description": "'constant' if same for all deployments, 'dynamic' if not, empty when unknown.",
+            "default": ""
           },
           "apiType": {
             "anyOf": [
@@ -5545,15 +6337,16 @@
                 "type": "null"
               }
             ],
-            "description": "Explicit HTTP protocol this base endpoint serves: 'rest' or 'scim'. When omitted, merge logic routes the endpoint from the session-level apiType; not serialized (the block already implies the protocol)."
+            "description": "Accepted and ignored. The block gives the protocol.",
+            "deprecated": true
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "uri"
         ],
-        "title": "BaseAPIEndpoint",
-        "description": "Base API endpoint for the product. Distinguishes constant vs tenant-specific (dynamic)\nURLs, and which HTTP protocol (REST/SCIM) the endpoint serves."
+        "title": "BaseApiEndpointOverride"
       },
       "BaseProgress": {
         "properties": {
@@ -5630,6 +6423,45 @@
         ],
         "title": "Body_upload_documentation_by_id_api_v1_session__session_id__documentation__documentation_id__post"
       },
+      "CandidateLink": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Result title"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href",
+            "description": "Result URL"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body",
+            "description": "Result summary/snippet"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Search backend source"
+          },
+          "query": {
+            "type": "string",
+            "title": "Query",
+            "description": "Search query that returned the link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "href",
+          "body",
+          "source",
+          "query"
+        ],
+        "title": "CandidateLink",
+        "description": "A search result selected for crawling, with the query that found it."
+      },
       "CandidateLinksInput": {
         "properties": {
           "applicationName": {
@@ -5688,28 +6520,58 @@
           },
           "maxResultsPerQuery": {
             "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
             "title": "Maxresultsperquery",
-            "description": "How many results to fetch per query (per backend)",
+            "description": "How many results to fetch per query and backend (allowed range: 1-50)",
             "default": 10
           },
           "maxCandidateLinks": {
             "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
             "title": "Maxcandidatelinks",
-            "description": "Max number of candidate links to return after ranking/selection",
+            "description": "Max number of candidate links to return after ranking/selection (allowed range: 0-100, 0 = no limit)",
             "default": 10
           },
           "maxFilterLlmCalls": {
             "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
             "title": "Maxfilterllmcalls",
-            "description": "Maximum number of LLM calls for filtering irrelevant links",
+            "description": "Maximum number of LLM calls for filtering irrelevant links (allowed range: 1-20)",
             "default": 3
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "applicationName"
         ],
-        "title": "CandidateLinksInput"
+        "title": "CandidateLinksInput",
+        "description": "Request body to start the discovery job."
+      },
+      "CandidateLinksOutput": {
+        "properties": {
+          "candidateLinks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Candidatelinks",
+            "description": "Selected links to crawl"
+          },
+          "candidateLinksEnriched": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateLink"
+            },
+            "type": "array",
+            "title": "Candidatelinksenriched",
+            "description": "Selected links to crawl with additional information"
+          }
+        },
+        "type": "object",
+        "title": "CandidateLinksOutput"
       },
       "CodegenOperationInput": {
         "properties": {
@@ -5742,34 +6604,18 @@
             "description": "Optional user-provided preferred endpoints used to focus code generation."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "title": "CodegenOperationInput"
       },
-      "CodegenRepairContext": {
-        "properties": {
-          "midpointErrors": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Midpointerrors",
-            "description": "midPoint runtime or validation errors returned for the current script."
-          },
-          "currentScript": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Currentscript",
-            "description": "Current user-edited connector code (declarative YAML or Groovy) to repair."
-          }
-        },
-        "type": "object",
-        "title": "CodegenRepairContext"
+      "ConfidenceLevel": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "ConfidenceLevel"
       },
       "ConnectivityEndpointInfo": {
         "properties": {
@@ -5844,6 +6690,170 @@
         "title": "ConnectivityEndpointInfo",
         "description": "Final API/session metadata for the endpoint selected for connectivity testing.\nAdds system-populated evidence chunk references."
       },
+      "ConnectivityEndpointJobStatusResponse": {
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Jobid",
+            "description": "Job identifier"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus",
+            "description": "Current status of the job"
+          },
+          "createdAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Createdat",
+            "description": "Job creation time (ISO 8601)"
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat",
+            "description": "Job start time (ISO 8601)"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat",
+            "description": "Last update time (ISO 8601)"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectivityEndpointResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Connectivity endpoints when the job is finished."
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors",
+            "description": "Structured list of error lines/messages for pretty presentation. Each list item is a single error line. Backward-compatible with 'error' string."
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiDocProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Progress stage, message, and document counters."
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobId",
+          "status"
+        ],
+        "title": "ConnectivityEndpointJobStatusResponse",
+        "description": "Job status with its finished result exposed in OpenAPI."
+      },
+      "ConnectivityEndpointOverride": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "description": "Concrete URL path template as documented, normalized to start with '/' and without scheme/host."
+          },
+          "method": {
+            "$ref": "#/components/schemas/EndpointMethod",
+            "description": "HTTP method for the connectivity check endpoint. Prefer GET when supported by documentation."
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Short summary of why this endpoint can be used to test connectivity."
+          },
+          "responseContentType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsecontenttype",
+            "description": "Primary response media type if specified."
+          },
+          "requestContentType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestcontenttype",
+            "description": "Primary request media type if specified. Usually empty for GET connectivity checks."
+          },
+          "requiresAuth": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requiresauth",
+            "description": "Whether the endpoint requires configured authentication according to documentation."
+          },
+          "relevantDocumentations": {
+            "items": {
+              "$ref": "#/components/schemas/RelevantDocumentationOverride"
+            },
+            "type": "array",
+            "title": "Relevantdocumentations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "method",
+          "description"
+        ],
+        "title": "ConnectivityEndpointOverride",
+        "description": "Endpoint for the connectivity test."
+      },
       "ConnectivityEndpointResponse": {
         "properties": {
           "endpoints": {
@@ -5859,6 +6869,59 @@
         "title": "ConnectivityEndpointResponse",
         "description": "Ranked list of endpoints for testing connectivity between midPoint connector generator and the target application.\nEmpty list when no suitable endpoint is documented. First endpoint is the most suitable."
       },
+      "ConnectivityEndpointsOverride": {
+        "properties": {
+          "endpoints": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectivityEndpointOverride"
+            },
+            "type": "array",
+            "title": "Endpoints",
+            "description": "Endpoints for the connectivity test, most suitable first."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "endpoints"
+        ],
+        "title": "ConnectivityEndpointsOverride"
+      },
+      "ConnectorCode": {
+        "properties": {
+          "format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectorCodeFormat"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Format of the returned code, null for empty code."
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "Connector code (declarative YAML or Groovy)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "format",
+          "code"
+        ],
+        "title": "ConnectorCode",
+        "description": "``ConnectorCodeOutput`` as a model, to read a stored codegen result for the status response."
+      },
+      "ConnectorCodeFormat": {
+        "type": "string",
+        "enum": [
+          "YAML",
+          "GROOVY"
+        ],
+        "title": "ConnectorCodeFormat"
+      },
       "ConnectorCodeInput": {
         "properties": {
           "code": {
@@ -5867,12 +6930,127 @@
             "description": "Connector code: declarative YAML or Groovy."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "code"
         ],
         "title": "ConnectorCodeInput",
         "description": "User-supplied connector code: declarative YAML or Groovy."
+      },
+      "ConnectorCodeJobStatusResponse": {
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Jobid",
+            "description": "Job identifier"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus",
+            "description": "Current status of the job"
+          },
+          "createdAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Createdat",
+            "description": "Job creation time (ISO 8601)"
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat",
+            "description": "Job start time (ISO 8601)"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat",
+            "description": "Last update time (ISO 8601)"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectorCode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Generated code when the job is finished."
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors",
+            "description": "Structured list of error lines/messages for pretty presentation. Each list item is a single error line. Backward-compatible with 'error' string."
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiDocProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Progress stage, message, and document counters."
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobId",
+          "status"
+        ],
+        "title": "ConnectorCodeJobStatusResponse",
+        "description": "Status of a codegen job with the generated code when the job is finished."
+      },
+      "ConnectorFixChange": {
+        "properties": {
+          "operationKey": {
+            "type": "string",
+            "title": "Operationkey",
+            "description": "Operation whose script was changed."
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "Why it was changed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "operationKey",
+          "reason"
+        ],
+        "title": "ConnectorFixChange"
       },
       "ConnectorFixInput": {
         "properties": {
@@ -5894,12 +7072,229 @@
             "description": "Optional user-edited scripts of the selected object class that replace the stored ones as input to the fix. The session is only updated if the fix succeeds."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "midpointErrors"
         ],
         "title": "ConnectorFixInput",
         "description": "Request body for fixing generated scripts of one object class."
+      },
+      "ConnectorFixJobStatusResponse": {
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Jobid",
+            "description": "Job identifier"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus",
+            "description": "Current status of the job"
+          },
+          "createdAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Createdat",
+            "description": "Job creation time (ISO 8601)"
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat",
+            "description": "Job start time (ISO 8601)"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat",
+            "description": "Last update time (ISO 8601)"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectorFixResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fix result when the job is finished."
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors",
+            "description": "Structured list of error lines/messages for pretty presentation. Each list item is a single error line. Backward-compatible with 'error' string."
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiDocProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Progress stage, message, and document counters."
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobId",
+          "status"
+        ],
+        "title": "ConnectorFixJobStatusResponse",
+        "description": "Status of a connector fix job with the fixed scripts when the job is finished."
+      },
+      "ConnectorFixRejection": {
+        "properties": {
+          "operationKey": {
+            "type": "string",
+            "title": "Operationkey",
+            "description": "Operation whose proposed script was not used."
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "Why the proposed script was rejected."
+          }
+        },
+        "type": "object",
+        "required": [
+          "operationKey",
+          "reason"
+        ],
+        "title": "ConnectorFixRejection"
+      },
+      "ConnectorFixResult": {
+        "properties": {
+          "scripts": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectorScript"
+            },
+            "type": "array",
+            "title": "Scripts",
+            "description": "All selected object-class scripts after the fix, including unchanged scripts."
+          },
+          "changedOperations": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectorFixChange"
+            },
+            "type": "array",
+            "title": "Changedoperations",
+            "description": "Operations whose scripts were changed and persisted."
+          },
+          "rejectedScripts": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectorFixRejection"
+            },
+            "type": "array",
+            "title": "Rejectedscripts",
+            "description": "Proposed scripts that were not used, with the reason."
+          },
+          "documentationEscalated": {
+            "type": "boolean",
+            "title": "Documentationescalated",
+            "description": "Whether a second pass with session documentation was run.",
+            "default": false
+          },
+          "documentationQuery": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documentationquery",
+            "description": "What the model asked the documentation to explain."
+          },
+          "analysis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis",
+            "description": "The model's explanation of the fix."
+          }
+        },
+        "type": "object",
+        "required": [
+          "scripts"
+        ],
+        "title": "ConnectorFixResult",
+        "description": "Job result of an object-class connector-script fix."
+      },
+      "ConnectorScript": {
+        "properties": {
+          "operationKey": {
+            "type": "string",
+            "title": "Operationkey",
+            "description": "Operation key, e.g. 'userUpdate'."
+          },
+          "sessionKey": {
+            "type": "string",
+            "title": "Sessionkey",
+            "description": "Session data key holding this script."
+          },
+          "format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectorCodeFormat"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Format of the returned code; null for empty code."
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "Connector code (declarative YAML or Groovy) after the fix."
+          }
+        },
+        "type": "object",
+        "required": [
+          "operationKey",
+          "sessionKey",
+          "format",
+          "code"
+        ],
+        "title": "ConnectorScript"
       },
       "ConnectorScriptOverride": {
         "properties": {
@@ -5914,6 +7309,7 @@
             "description": "Connector code (declarative YAML or Groovy) to use instead of the stored one. It may fail local validation: the fix receives its validation errors and repairs them."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "operationKey",
@@ -5932,6 +7328,100 @@
         ],
         "title": "DetectionSource",
         "description": "Where a protocol confirmation came from.\n\nShared provenance for the per-protocol availability advisories (which signals confirmed a\nprotocol). Declaration order is the order sources are reported in. Python StrEnums cannot be\nextended with extra members via subclassing, so this single enum carries every source and\n``SCIM_CLOUD`` is a SCIM-only member (no other protocol has a dedicated registry signal)."
+      },
+      "DiscoveryJobStatusResponse": {
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Jobid",
+            "description": "Job identifier"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus",
+            "description": "Current status of the job"
+          },
+          "createdAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Createdat",
+            "description": "Job creation time (ISO 8601)"
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat",
+            "description": "Job start time (ISO 8601)"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat",
+            "description": "Last update time (ISO 8601)"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CandidateLinksOutput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Selected links when the job is finished."
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors",
+            "description": "Structured list of error lines/messages for pretty presentation. Each list item is a single error line. Backward-compatible with 'error' string."
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BaseProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stage + message only progress info"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobId",
+          "status"
+        ],
+        "title": "DiscoveryJobStatusResponse",
+        "description": "Status of a discovery job with the selected links when the job is finished."
       },
       "DocSequenceItem": {
         "properties": {
@@ -5984,10 +7474,9 @@
             "description": "All chunks of the document"
           }
         },
-        "additionalProperties": true,
         "type": "object",
         "title": "Documentation",
-        "description": "API model for one logical document containing all its chunks.\n\n``extra=\"allow\"`` keeps any unexpected top-level keys accessible via\n``model_extra`` instead of silently dropping them, so the import endpoint can\nlog when a caller sends a payload that does not match this schema (e.g. a\nconndev object-class/schema document rather than a ``chunks`` bundle)."
+        "description": "API model for one logical document containing all its chunks."
       },
       "DocumentationChunk": {
         "properties": {
@@ -6061,6 +7550,121 @@
         "title": "DocumentationChunk",
         "description": "API model for one documentation chunk payload."
       },
+      "DocumentationChunkImport": {
+        "properties": {
+          "chunkId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Chunkid",
+            "description": "Unique identifier for the documentation chunk"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "scraper",
+              "upload"
+            ],
+            "title": "Source",
+            "description": "Source type"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "Scraped URL or upload file URI"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary",
+            "description": "Chunk summary"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "description": "Chunk full text"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata",
+            "description": "Chunk metadata; accepts the GUI-facing '@metadata' key too"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat",
+            "description": "Creation timestamp (ISO 8601)"
+          },
+          "scrapeJobIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Scrapejobids",
+            "description": "Job IDs used for caching/reference"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "chunkId",
+          "source",
+          "content",
+          "createdAt"
+        ],
+        "title": "DocumentationChunkImport",
+        "description": "One chunk of a document to import, in the shape of the documentation export."
+      },
+      "DocumentationDeleteResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Confirmation message"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sessionid",
+            "description": "Session ID"
+          },
+          "deletedDocId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Deleteddocid",
+            "description": "ID of the deleted document"
+          },
+          "deletedChunks": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Deletedchunks",
+            "description": "Number of deleted chunks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message",
+          "sessionId",
+          "deletedDocId",
+          "deletedChunks"
+        ],
+        "title": "DocumentationDeleteResponse"
+      },
       "DocumentationEndpoint": {
         "properties": {
           "method": {
@@ -6078,6 +7682,234 @@
         ],
         "title": "DocumentationEndpoint"
       },
+      "DocumentationImport": {
+        "properties": {
+          "docId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docid",
+            "description": "Document identifier. Must match the path when present."
+          },
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentationChunkImport"
+            },
+            "type": "array",
+            "title": "Chunks",
+            "description": "All chunks of the document. At least one is required."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DocumentationImport",
+        "description": "Request body to import one document with all its chunks."
+      },
+      "DocumentationImportResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Confirmation message"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sessionid",
+            "description": "Session ID"
+          },
+          "docId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Docid",
+            "description": "Document ID"
+          },
+          "importedChunks": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Importedchunks",
+            "description": "Number of imported chunks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message",
+          "sessionId",
+          "docId",
+          "importedChunks"
+        ],
+        "title": "DocumentationImportResponse"
+      },
+      "DocumentationUploadResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Confirmation message"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sessionid",
+            "description": "Session ID"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Jobid",
+            "description": "ID of the job that processes the upload"
+          },
+          "docId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Docid",
+            "description": "Document ID"
+          },
+          "status": {
+            "type": "string",
+            "const": "queued",
+            "title": "Status",
+            "description": "Status of the new job"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message",
+          "sessionId",
+          "jobId",
+          "docId",
+          "status"
+        ],
+        "title": "DocumentationUploadResponse"
+      },
+      "DocumentationUploadStatusResponse": {
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sessionid",
+            "description": "Session ID"
+          },
+          "uploadJobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobSummary"
+            },
+            "type": "array",
+            "title": "Uploadjobs",
+            "description": "Documentation upload jobs of the session"
+          },
+          "totalUploads": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Totaluploads",
+            "description": "Number of upload jobs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sessionId",
+          "uploadJobs",
+          "totalUploads"
+        ],
+        "title": "DocumentationUploadStatusResponse"
+      },
+      "EndpointInfo": {
+        "properties": {
+          "relevantDocumentations": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Relevantdocumentations",
+            "description": "List of chunks that contain evidence for this entity. Each entry is serialized as 'docId' and 'chunkId' UUID strings. This field is populated automatically by the system and should NOT be filled by the LLM."
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Short summary of what this method does for the object class (e.g., 'Get user by ID', 'Add user to group', 'Disable user')."
+          },
+          "responseContentType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsecontenttype",
+            "description": "Primary response media type if specified (e.g., 'application/json', 'application/hal+json', 'application/vnd.oracle.resource+json', application/scim+json, other)."
+          },
+          "requestContentType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestcontenttype",
+            "description": "Primary request media type if specified (often for POST/PUT/PATCH)."
+          },
+          "suggestedUse": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "create",
+                "update",
+                "delete",
+                "getById",
+                "getAll",
+                "list",
+                "search",
+                "activate",
+                "deactivate"
+              ]
+            },
+            "type": "array",
+            "title": "Suggesteduse",
+            "description": "List of endpoint suggested use-cases. If unsure, leave empty."
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "description": "Concrete URL path template as documented (e.g., '/users/{id}', '/users/{id}/groups')."
+          },
+          "method": {
+            "$ref": "#/components/schemas/EndpointMethod",
+            "description": "HTTP method (e.g., GET, POST, PUT, PATCH, DELETE)."
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/EndpointRequestParameter"
+            },
+            "type": "array",
+            "title": "Parameters",
+            "description": "Structured path, query and header parameters. Populated by deterministic SCIM endpoint pregeneration; empty for documentation-extracted endpoints."
+          }
+        },
+        "type": "object",
+        "required": [
+          "description",
+          "path",
+          "method"
+        ],
+        "title": "EndpointInfo",
+        "description": "Final API/session endpoint metadata.\nAdds system-populated fields not used in LLM extraction prompts."
+      },
       "EndpointMethod": {
         "type": "string",
         "enum": [
@@ -6089,6 +7921,290 @@
         ],
         "title": "EndpointMethod"
       },
+      "EndpointOverride": {
+        "properties": {
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method",
+            "description": "HTTP method in any case: GET, POST, PUT, PATCH, DELETE, HEAD."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "responseContentType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsecontenttype"
+          },
+          "requestContentType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestcontenttype"
+          },
+          "suggestedUse": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "create",
+                    "update",
+                    "delete",
+                    "getById",
+                    "getAll",
+                    "list",
+                    "search",
+                    "activate",
+                    "deactivate"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggesteduse"
+          },
+          "parameters": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EndpointParameterOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameters"
+          },
+          "relevantDocumentations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RelevantDocumentationOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevantdocumentations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "method"
+        ],
+        "title": "EndpointOverride",
+        "description": "Endpoint of an object class. ``path`` and ``method`` are mandatory, but midPoint can send them as null."
+      },
+      "EndpointParameterOverride": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "location": {
+            "type": "string",
+            "enum": [
+              "path",
+              "query",
+              "header"
+            ],
+            "title": "Location"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "default": false
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "allowedValues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowedvalues"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "location",
+          "type"
+        ],
+        "title": "EndpointParameterOverride",
+        "description": "Structured parameter of an endpoint."
+      },
+      "EndpointRequestParameter": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "location": {
+            "type": "string",
+            "enum": [
+              "path",
+              "query",
+              "header"
+            ],
+            "title": "Location"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "default": false
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "allowedValues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowedvalues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "location",
+          "type"
+        ],
+        "title": "EndpointRequestParameter",
+        "description": "Structured request parameter available on one endpoint.\n\nPopulated only by deterministic SCIM endpoint pregeneration\n(``extractors/scim/baseline.py``); REST documentation extraction does not produce it."
+      },
+      "EndpointResponse": {
+        "properties": {
+          "endpoints": {
+            "items": {
+              "$ref": "#/components/schemas/EndpointInfo"
+            },
+            "type": "array",
+            "title": "Endpoints",
+            "description": "List of HTTP endpoints related to the specified object class."
+          },
+          "scimCapabilities": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScimServiceProviderConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Session-wide SCIM service-provider capabilities used to derive the endpoint surface."
+          }
+        },
+        "type": "object",
+        "title": "EndpointResponse",
+        "description": "Container for endpoints discovered for a given object class. Return an empty list when none."
+      },
       "EndpointType": {
         "type": "string",
         "enum": [
@@ -6097,6 +8213,206 @@
           ""
         ],
         "title": "EndpointType"
+      },
+      "EndpointsJobStatusResponse": {
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Jobid",
+            "description": "Job identifier"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus",
+            "description": "Current status of the job"
+          },
+          "createdAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Createdat",
+            "description": "Job creation time (ISO 8601)"
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat",
+            "description": "Job start time (ISO 8601)"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat",
+            "description": "Last update time (ISO 8601)"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EndpointResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Extracted endpoints when the job is finished."
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors",
+            "description": "Structured list of error lines/messages for pretty presentation. Each list item is a single error line. Backward-compatible with 'error' string."
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiDocProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Progress stage, message, and document counters."
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobId",
+          "status"
+        ],
+        "title": "EndpointsJobStatusResponse",
+        "description": "Job status with its finished result exposed in OpenAPI."
+      },
+      "EndpointsOverride": {
+        "properties": {
+          "endpoints": {
+            "items": {
+              "$ref": "#/components/schemas/EndpointOverride"
+            },
+            "type": "array",
+            "title": "Endpoints"
+          },
+          "scimCapabilities": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScimCapabilitiesOverride"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "endpoints"
+        ],
+        "title": "EndpointsOverride"
+      },
+      "FinalObjectClass": {
+        "properties": {
+          "relevantDocumentations": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Relevantdocumentations",
+            "description": "List of chunks that contain evidence for this entity. Each entry is serialized as 'docId' and 'chunkId' UUID strings. This field is populated automatically by the system and should NOT be filled by the LLM."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Exact type/object name as it appears in the documentations (preserve original casing). This should be a primary domain concept or a first-class link between such concepts."
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "A brief explanation of what this class represents in the system. Include key characteristics and usage context. Keep it concise (1-2 sentences)."
+          },
+          "superclass": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superclass",
+            "description": "Name of the immediate parent type if the documentation shows clear inheritance or extension. Extract only when this relationship is explicitly or structurally defined, for example:\n  - 'extends Foo', 'inherits from Bar'\n  - OpenAPI allOf referencing another schema\n  - A discriminator mapping where this type is the documented supertype\nUse the exact superclass name as it appears in the docs (preserve casing). Leave null if no inheritance relationship is clearly documented. Example: If docs show 'AdminUser extends User', set superclass='User'."
+          },
+          "abstract": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abstract",
+            "description": "Whether the type is abstract (not directly instantiated). Set true only if the docs explicitly call it abstract/base/union/interface not intended for direct instances. Leave false if not applicable."
+          },
+          "embedded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedded",
+            "description": "Whether the type is used only as an embedded/inline component of other objects and is not a standalone manageable resource (no independent CRUD/identifier). Leave false if not applicable."
+          },
+          "relevant": {
+            "$ref": "#/components/schemas/RelevantLevel",
+            "description": "Relevance marker for the final payload.",
+            "default": "true"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/ConfidenceLevel",
+            "description": "Reliability/confidence level for the requested intent's prioritization (low/medium/high)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "confidence"
+        ],
+        "title": "FinalObjectClass",
+        "description": "Final user-facing object class model.\nAdds system-populated fields not used in LLM ranking prompts.",
+        "exclude_none": true
       },
       "GenerationIntent": {
         "type": "string",
@@ -6120,6 +8436,21 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Always 'OK' while the service runs."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "HealthResponse"
       },
       "InfoMetadata": {
         "properties": {
@@ -6174,6 +8505,77 @@
         "title": "InfoMetadata",
         "description": "Final high-level product and API metadata, including the detected ``apiType``.\n\nThis is the stored/returned payload. ``apiType`` is filled by the dedicated detection\npipeline and merged in by the service layer, not by chunk extraction. Connectivity\ndetails are grouped into protocol-specific availability blocks. All three blocks are\nalways present; irrelevant blocks are returned empty rather than dropped, so the payload\nshape is stable regardless of the detected ``apiType``."
       },
+      "InfoMetadataOverride": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Application/product name as stated in the docs.",
+            "default": ""
+          },
+          "applicationVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicationversion",
+            "description": "Application version label if provided.",
+            "default": ""
+          },
+          "apiVersion": {
+            "type": "string",
+            "title": "Apiversion",
+            "description": "API version string as documented (e.g., 'v1', '2024-05', semantic).",
+            "default": ""
+          },
+          "apiType": {
+            "items": {
+              "$ref": "#/components/schemas/ApiType"
+            },
+            "type": "array",
+            "title": "Apitype",
+            "description": "API types in any case: rest, openapi, swagger, scim, sql, db."
+          },
+          "restAvailability": {
+            "$ref": "#/components/schemas/AvailabilityOverride"
+          },
+          "scimAvailability": {
+            "$ref": "#/components/schemas/AvailabilityOverride"
+          },
+          "sqlAvailability": {
+            "$ref": "#/components/schemas/SqlAvailabilityOverride"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "InfoMetadataOverride",
+        "description": "Application and API metadata."
+      },
+      "InfoOverride": {
+        "properties": {
+          "infoMetadata": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InfoMetadataOverride"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Application and API metadata. Null removes the stored metadata."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "infoMetadata"
+        ],
+        "title": "InfoOverride"
+      },
       "InfoResponse": {
         "properties": {
           "infoMetadata": {
@@ -6221,7 +8623,8 @@
           "completedIterations": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -6233,7 +8636,8 @@
           "totalIterations": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -6272,41 +8676,39 @@
         ],
         "title": "JobStatus"
       },
-      "JobStatusIterationResponse": {
+      "JobSummary": {
         "properties": {
           "jobId": {
             "type": "string",
             "format": "uuid",
             "title": "Jobid",
-            "description": "Job identifier"
+            "description": "Job ID"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "Job type, e.g. 'digester.getObjectClass'"
           },
           "status": {
             "$ref": "#/components/schemas/JobStatus",
             "description": "Current status of the job"
           },
           "createdAt": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Createdat",
-            "description": "Job creation time (ISO 8601)"
+            "description": "Creation time (ISO 8601)"
           },
-          "startedAt": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Startedat",
-            "description": "Job start time (ISO 8601)"
+          "attemptCount": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Attemptcount",
+            "description": "Number of started attempts"
+          },
+          "maxAttempts": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Maxattempts",
+            "description": "Maximum number of attempts"
           },
           "updatedAt": {
             "anyOf": [
@@ -6320,51 +8722,92 @@
             "title": "Updatedat",
             "description": "Last update time (ISO 8601)"
           },
-          "result": {
-            "anyOf": [
-              {},
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Result",
-            "description": "Result payload when status is 'finished'"
-          },
-          "errors": {
+          "startedAt": {
             "anyOf": [
               {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Errors",
-            "description": "Structured list of error lines/messages for pretty presentation. Each list item is a single error line. Backward-compatible with 'error' string."
+            "title": "Startedat",
+            "description": "Start time (ISO 8601)"
           },
-          "progress": {
+          "finishedAt": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/IterationProgress"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Iteration-based progress info (current/max)"
+            "title": "Finishedat",
+            "description": "End time (ISO 8601)"
+          },
+          "workerId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workerid",
+            "description": "Worker running the job, set only while it runs"
+          },
+          "claimExpiresAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimexpiresat",
+            "description": "Time the worker claim expires (ISO 8601), set only while the job runs"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "jobId",
-          "status"
+          "type",
+          "status",
+          "createdAt",
+          "attemptCount",
+          "maxAttempts"
         ],
-        "title": "JobStatusIterationResponse"
+        "title": "JobSummary",
+        "description": "One job of a session. Optional keys are present only when they have a value."
       },
-      "JobStatusMultiDocResponse": {
+      "MessageResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "What was changed."
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sessionid",
+            "description": "Session ID."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message",
+          "sessionId"
+        ],
+        "title": "MessageResponse",
+        "description": "Confirmation of a change in a session."
+      },
+      "MetadataJobStatusResponse": {
         "properties": {
           "jobId": {
             "type": "string",
@@ -6414,13 +8857,14 @@
           },
           "result": {
             "anyOf": [
-              {},
+              {
+                "$ref": "#/components/schemas/InfoResponse"
+              },
               {
                 "type": "null"
               }
             ],
-            "title": "Result",
-            "description": "Result payload when status is 'finished'"
+            "description": "Application metadata when the job is finished."
           },
           "errors": {
             "anyOf": [
@@ -6454,9 +8898,111 @@
           "jobId",
           "status"
         ],
-        "title": "JobStatusMultiDocResponse"
+        "title": "MetadataJobStatusResponse",
+        "description": "Job status with its finished result exposed in OpenAPI."
       },
-      "JobStatusStageResponse": {
+      "MultiDocProgress": {
+        "properties": {
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage",
+            "description": "High-level stage, e.g., running, finished"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "Human-friendly note about current work"
+          },
+          "processedDocuments": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processeddocuments",
+            "description": "Number of fully processed documents"
+          },
+          "totalDocuments": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totaldocuments",
+            "description": "Total number of documents to process"
+          }
+        },
+        "type": "object",
+        "title": "MultiDocProgress"
+      },
+      "NativeSchemaCodegenInput": {
+        "properties": {
+          "midpointErrors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Midpointerrors",
+            "description": "midPoint runtime or validation errors returned for the current script."
+          },
+          "currentScript": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentscript",
+            "description": "Current user-edited connector code (declarative YAML or Groovy) to repair."
+          },
+          "preferredEndpoints": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferredendpoints",
+            "description": "Sent by midPoint with every codegen request. Accepted and ignored here.",
+            "deprecated": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "NativeSchemaCodegenInput",
+        "description": "Request body for generating a native schema."
+      },
+      "NativeSchemaJobStatusResponse": {
         "properties": {
           "jobId": {
             "type": "string",
@@ -6506,13 +9052,14 @@
           },
           "result": {
             "anyOf": [
-              {},
+              {
+                "$ref": "#/components/schemas/ConnectorCode"
+              },
               {
                 "type": "null"
               }
             ],
-            "title": "Result",
-            "description": "Result payload when status is 'finished'"
+            "description": "Generated schema when the job is finished."
           },
           "errors": {
             "anyOf": [
@@ -6546,11 +9093,12 @@
           "jobId",
           "status"
         ],
-        "title": "JobStatusStageResponse"
+        "title": "NativeSchemaJobStatusResponse",
+        "description": "Status of a native schema job with the generated schema when the job is finished."
       },
-      "MultiDocProgress": {
+      "ObjectClassDetailOverride": {
         "properties": {
-          "stage": {
+          "name": {
             "anyOf": [
               {
                 "type": "string"
@@ -6559,10 +9107,328 @@
                 "type": "null"
               }
             ],
-            "title": "Stage",
-            "description": "High-level stage, e.g., running, finished"
+            "title": "Name"
           },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "superclass": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superclass"
+          },
+          "abstract": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abstract"
+          },
+          "embedded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedded"
+          },
+          "relevant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelevantLevel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Text 'true', 'false' or 'maybe'."
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfidenceLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relevantDocumentations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RelevantDocumentationOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevantdocumentations"
+          },
+          "attributes": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/AttributeOverride"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attributes"
+          },
+          "endpoints": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EndpointOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endpoints"
+          },
+          "scimContext": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scimcontext"
+          },
+          "sqlContext": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqlContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ObjectClassDetailOverride",
+        "description": "One object class in the shape of the GET result. The name in the path is the one that is stored."
+      },
+      "ObjectClassDetailResponse": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "superclass": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superclass"
+          },
+          "abstract": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abstract"
+          },
+          "embedded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedded"
+          },
+          "relevant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelevantLevel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Text 'true', 'false' or 'maybe'."
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfidenceLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relevantDocumentations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RelevantDocumentationOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevantdocumentations"
+          },
+          "attributes": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/AttributeOverride"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attributes"
+          },
+          "endpoints": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EndpointOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endpoints"
+          },
+          "scimContext": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scimcontext"
+          },
+          "sqlContext": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqlContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ObjectClassDetailResponse",
+        "description": "One object class with its attributes and endpoints, in the shape of the PUT body.\n\nThe PUT accepts this detail as its body, so a change of the PUT body changes this response too."
+      },
+      "ObjectClassMessageResponse": {
+        "properties": {
           "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "What was changed."
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sessionid",
+            "description": "Session ID."
+          },
+          "objectClass": {
+            "type": "string",
+            "title": "Objectclass",
+            "description": "Normalized name of the object class."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message",
+          "sessionId",
+          "objectClass"
+        ],
+        "title": "ObjectClassMessageResponse",
+        "description": "Confirmation of a change of one object class."
+      },
+      "ObjectClassOverride": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
             "anyOf": [
               {
                 "type": "string"
@@ -6571,36 +9437,259 @@
                 "type": "null"
               }
             ],
-            "title": "Message",
-            "description": "Human-friendly note about current work"
+            "title": "Description"
           },
-          "processedDocuments": {
+          "superclass": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Processeddocuments",
-            "description": "Number of fully processed documents"
+            "title": "Superclass"
           },
-          "totalDocuments": {
+          "abstract": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "boolean"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Totaldocuments",
-            "description": "Total number of documents to process"
+            "title": "Abstract"
+          },
+          "embedded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedded"
+          },
+          "relevant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelevantLevel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Text 'true', 'false' or 'maybe'."
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfidenceLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relevantDocumentations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RelevantDocumentationOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevantdocumentations"
+          },
+          "attributes": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/AttributeOverride"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attributes"
+          },
+          "endpoints": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EndpointOverride"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endpoints"
+          },
+          "scimContext": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scimcontext"
+          },
+          "sqlContext": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqlContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ObjectClassOverride"
+      },
+      "ObjectClassesJobStatusResponse": {
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Jobid",
+            "description": "Job identifier"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus",
+            "description": "Current status of the job"
+          },
+          "createdAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Createdat",
+            "description": "Job creation time (ISO 8601)"
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat",
+            "description": "Job start time (ISO 8601)"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat",
+            "description": "Last update time (ISO 8601)"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObjectClassesResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Object classes when the job is finished."
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors",
+            "description": "Structured list of error lines/messages for pretty presentation. Each list item is a single error line. Backward-compatible with 'error' string."
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiDocProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Progress stage, message, and document counters."
           }
         },
         "type": "object",
-        "title": "MultiDocProgress"
+        "required": [
+          "jobId",
+          "status"
+        ],
+        "title": "ObjectClassesJobStatusResponse",
+        "description": "Job status with its finished result exposed in OpenAPI."
+      },
+      "ObjectClassesOverride": {
+        "properties": {
+          "objectClasses": {
+            "items": {
+              "$ref": "#/components/schemas/ObjectClassOverride"
+            },
+            "type": "array",
+            "title": "Objectclasses"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "objectClasses"
+        ],
+        "title": "ObjectClassesOverride"
+      },
+      "ObjectClassesResponse": {
+        "properties": {
+          "objectClasses": {
+            "items": {
+              "$ref": "#/components/schemas/FinalObjectClass"
+            },
+            "type": "array",
+            "title": "Objectclasses",
+            "description": "List of extracted object classes enriched with confidence and returned in final order. Use alias 'objectClasses' in JSON payloads."
+          }
+        },
+        "type": "object",
+        "title": "ObjectClassesResponse",
+        "description": "Final object classes returned to API consumers."
       },
       "PreferredAuthorizationPayload": {
         "properties": {
@@ -6627,6 +9716,7 @@
             "description": "Optional extracted implementation notes."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "name",
@@ -6639,7 +9729,7 @@
           "method": {
             "type": "string",
             "title": "Method",
-            "description": "HTTP method of the preferred endpoint."
+            "description": "HTTP method of the preferred endpoint, in any case: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS."
           },
           "path": {
             "type": "string",
@@ -6647,6 +9737,7 @@
             "description": "Path of the preferred endpoint."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "method",
@@ -6689,6 +9780,101 @@
           "unavailable"
         ],
         "title": "ReadinessStatus"
+      },
+      "RelationMessageResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "What was changed."
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sessionid",
+            "description": "Session ID."
+          },
+          "relationName": {
+            "type": "string",
+            "title": "Relationname",
+            "description": "Name of the relation."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message",
+          "sessionId",
+          "relationName"
+        ],
+        "title": "RelationMessageResponse",
+        "description": "Confirmation of a change of one relation."
+      },
+      "RelationOverride": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Stable machine-friendly relation identifier in lowercase snake_case (e.g., 'user_to_group', 'membership_to_project')."
+          },
+          "displayName": {
+            "type": "string",
+            "title": "Displayname",
+            "description": "Human-readable relation name shown to users based on documentation (e.g., 'User to Group', 'Membership to Project')."
+          },
+          "shortDescription": {
+            "type": "string",
+            "title": "Shortdescription",
+            "description": "One concise sentence describing the relation meaning, grounded in documentation evidence. Leave empty when no trustworthy short description can be derived.",
+            "default": ""
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject",
+            "description": "Normalized subject object-class name (lowercase) selected from the relevant object classes list. The subject is the side that consumes/receives membership, entitlement, assignment, or access."
+          },
+          "subjectAttribute": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subjectattribute",
+            "description": "Attribute on the subject that points to object identifiers/references (e.g., groups, roles, projects). Can be a virtual attribute name when the relation is explicit only via inverse/query evidence.",
+            "default": ""
+          },
+          "object": {
+            "type": "string",
+            "title": "Object",
+            "description": "Normalized object object-class name (lowercase) selected from the relevant object classes list. The object is the target entity referenced/assigned/owned by the subject."
+          },
+          "objectAttribute": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objectattribute",
+            "description": "Inverse attribute on the object that points back to subject identifiers/references (e.g., members, owners). Leave empty when not documented or not applicable.",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "displayName",
+          "subject",
+          "object"
+        ],
+        "title": "RelationOverride",
+        "description": "Relation between two object classes."
       },
       "RelationRecord": {
         "properties": {
@@ -6754,6 +9940,117 @@
         ],
         "title": "RelationRecord",
         "description": "Relationship between two object classes discovered in the schema."
+      },
+      "RelationsJobStatusResponse": {
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Jobid",
+            "description": "Job identifier"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus",
+            "description": "Current status of the job"
+          },
+          "createdAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Createdat",
+            "description": "Job creation time (ISO 8601)"
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat",
+            "description": "Job start time (ISO 8601)"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat",
+            "description": "Last update time (ISO 8601)"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelationsResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Extracted relations when the job is finished."
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors",
+            "description": "Structured list of error lines/messages for pretty presentation. Each list item is a single error line. Backward-compatible with 'error' string."
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiDocProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Progress stage, message, and document counters."
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobId",
+          "status"
+        ],
+        "title": "RelationsJobStatusResponse",
+        "description": "Job status with its finished result exposed in OpenAPI."
+      },
+      "RelationsOverride": {
+        "properties": {
+          "relations": {
+            "items": {
+              "$ref": "#/components/schemas/RelationOverride"
+            },
+            "type": "array",
+            "title": "Relations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "relations"
+        ],
+        "title": "RelationsOverride"
       },
       "RelationsResponse": {
         "properties": {
@@ -6849,6 +10146,46 @@
         "title": "RelevantDocumentationItem",
         "description": "Stored source chunk and its document metadata, suitable for read-only display."
       },
+      "RelevantDocumentationOverride": {
+        "properties": {
+          "docId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docid"
+          },
+          "chunkId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunkid"
+          },
+          "relevantSequence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelevantSequenceOverride"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RelevantDocumentationOverride",
+        "description": "Reference to a documentation chunk. A reference to an unknown chunk is not stored."
+      },
       "RelevantDocumentationResponse": {
         "properties": {
           "objectClass": {
@@ -6893,6 +10230,44 @@
         ],
         "title": "RelevantDocumentationResponse"
       },
+      "RelevantLevel": {
+        "type": "string",
+        "enum": [
+          "true",
+          "false",
+          "maybe"
+        ],
+        "title": "RelevantLevel"
+      },
+      "RelevantSequenceOverride": {
+        "properties": {
+          "startSequence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startsequence"
+          },
+          "endSequence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endsequence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RelevantSequenceOverride"
+      },
       "RestAvailabilityInfo": {
         "properties": {
           "baseApiEndpoint": {
@@ -6934,6 +10309,120 @@
         "type": "object",
         "title": "RestAvailabilityInfo",
         "description": "REST-specific connectivity info and availability advisory.\n\nCarries the base endpoint(s) classified as REST plus an advisory about whether the REST\nAPI is generally usable: a product may expose a REST/OpenAPI API yet gate it behind a\npaid/enterprise/partner plan. Aggregated from the documentation-free REST signals (LLM\nknowledge, web search) and the per-chunk documentation apiType. Always present on the\nfinal payload (empty/unknown when REST was not detected)."
+      },
+      "ScimAuthenticationScheme": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "specUri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specuri"
+          },
+          "documentationUri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documentationuri"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "primary": {
+            "type": "boolean",
+            "title": "Primary",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "ScimAuthenticationScheme",
+        "description": "Authentication scheme advertised by the SCIM service provider."
+      },
+      "ScimAuthenticationSchemeOverride": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "specUri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specuri"
+          },
+          "documentationUri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documentationuri"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "primary": {
+            "type": "boolean",
+            "title": "Primary",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "ScimAuthenticationSchemeOverride"
       },
       "ScimAvailabilityInfo": {
         "properties": {
@@ -6977,15 +10466,463 @@
         "title": "ScimAvailabilityInfo",
         "description": "SCIM-specific connectivity info and advisory availability.\n\nCarries the SCIM base endpoint(s) plus an advisory about whether SCIM is generally\nusable: SCIM may exist for a product yet require a paid/enterprise plan the customer\nmight not have. Aggregated from the documentation-free SCIM signals. Always present on\nthe final payload (empty/unknown when SCIM was not detected)."
       },
-      "ScrapeRequest": {
+      "ScimBulkFeature": {
         "properties": {
-          "starterLinks": {
+          "supported": {
+            "type": "boolean",
+            "title": "Supported"
+          },
+          "maxOperations": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxoperations"
+          },
+          "maxPayloadSize": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxpayloadsize"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supported"
+        ],
+        "title": "ScimBulkFeature",
+        "description": "SCIM bulk-operation capability and advertised request limits."
+      },
+      "ScimBulkFeatureOverride": {
+        "properties": {
+          "supported": {
+            "type": "boolean",
+            "title": "Supported"
+          },
+          "maxOperations": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxoperations"
+          },
+          "maxPayloadSize": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxpayloadsize"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "supported"
+        ],
+        "title": "ScimBulkFeatureOverride"
+      },
+      "ScimCapabilitiesOverride": {
+        "properties": {
+          "schemas": {
             "items": {
               "type": "string"
             },
             "type": "array",
+            "title": "Schemas"
+          },
+          "documentationUri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documentationuri"
+          },
+          "patch": {
+            "$ref": "#/components/schemas/ScimSupportedFeatureOverride"
+          },
+          "bulk": {
+            "$ref": "#/components/schemas/ScimBulkFeatureOverride"
+          },
+          "filter": {
+            "$ref": "#/components/schemas/ScimFilterFeatureOverride"
+          },
+          "changePassword": {
+            "$ref": "#/components/schemas/ScimSupportedFeatureOverride"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/ScimSupportedFeatureOverride"
+          },
+          "etag": {
+            "$ref": "#/components/schemas/ScimSupportedFeatureOverride"
+          },
+          "authenticationSchemes": {
+            "items": {
+              "$ref": "#/components/schemas/ScimAuthenticationSchemeOverride"
+            },
+            "type": "array",
+            "title": "Authenticationschemes"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScimServiceProviderMetaOverride"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schemas",
+          "patch",
+          "bulk",
+          "filter",
+          "changePassword",
+          "sort",
+          "etag"
+        ],
+        "title": "ScimCapabilitiesOverride",
+        "description": "SCIM service-provider capabilities as returned with the endpoints."
+      },
+      "ScimFilterFeature": {
+        "properties": {
+          "supported": {
+            "type": "boolean",
+            "title": "Supported"
+          },
+          "maxResults": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxresults"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supported"
+        ],
+        "title": "ScimFilterFeature",
+        "description": "SCIM filtering capability and advertised response-size limit."
+      },
+      "ScimFilterFeatureOverride": {
+        "properties": {
+          "supported": {
+            "type": "boolean",
+            "title": "Supported"
+          },
+          "maxResults": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxresults"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "supported"
+        ],
+        "title": "ScimFilterFeatureOverride"
+      },
+      "ScimServiceProviderConfig": {
+        "properties": {
+          "schemas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Schemas"
+          },
+          "documentationUri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documentationuri"
+          },
+          "patch": {
+            "$ref": "#/components/schemas/ScimSupportedFeature"
+          },
+          "bulk": {
+            "$ref": "#/components/schemas/ScimBulkFeature"
+          },
+          "filter": {
+            "$ref": "#/components/schemas/ScimFilterFeature"
+          },
+          "changePassword": {
+            "$ref": "#/components/schemas/ScimSupportedFeature"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/ScimSupportedFeature"
+          },
+          "etag": {
+            "$ref": "#/components/schemas/ScimSupportedFeature"
+          },
+          "authenticationSchemes": {
+            "items": {
+              "$ref": "#/components/schemas/ScimAuthenticationScheme"
+            },
+            "type": "array",
+            "title": "Authenticationschemes"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScimServiceProviderMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "schemas",
+          "patch",
+          "bulk",
+          "filter",
+          "changePassword",
+          "sort",
+          "etag"
+        ],
+        "title": "ScimServiceProviderConfig",
+        "description": "Validated SCIM ServiceProviderConfig contract exported by connector-development."
+      },
+      "ScimServiceProviderMeta": {
+        "properties": {
+          "resourceType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resourcetype"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          }
+        },
+        "type": "object",
+        "title": "ScimServiceProviderMeta",
+        "description": "Relevant SCIM meta fields carried by the exported configuration resource."
+      },
+      "ScimServiceProviderMetaOverride": {
+        "properties": {
+          "resourceType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resourcetype"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ScimServiceProviderMetaOverride"
+      },
+      "ScimSupportedFeature": {
+        "properties": {
+          "supported": {
+            "type": "boolean",
+            "title": "Supported"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supported"
+        ],
+        "title": "ScimSupportedFeature",
+        "description": "Boolean SCIM service-provider capability."
+      },
+      "ScimSupportedFeatureOverride": {
+        "properties": {
+          "supported": {
+            "type": "boolean",
+            "title": "Supported"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "supported"
+        ],
+        "title": "ScimSupportedFeatureOverride"
+      },
+      "ScrapeJobStatusResponse": {
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Jobid",
+            "description": "Job identifier"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus",
+            "description": "Current status of the job"
+          },
+          "createdAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Createdat",
+            "description": "Job creation time (ISO 8601)"
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat",
+            "description": "Job start time (ISO 8601)"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat",
+            "description": "Last update time (ISO 8601)"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScrapeResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Saved documentation when the job is finished."
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors",
+            "description": "Structured list of error lines/messages for pretty presentation. Each list item is a single error line. Backward-compatible with 'error' string."
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IterationProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Iteration-based progress info (current/max)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobId",
+          "status"
+        ],
+        "title": "ScrapeJobStatusResponse",
+        "description": "Status of a scrape job with the saved documentation when the job is finished."
+      },
+      "ScrapeRequest": {
+        "properties": {
+          "starterLinks": {
+            "items": {
+              "type": "string",
+              "pattern": "^\\s*[hH][tT][tT][pP][sS]?://\\S"
+            },
+            "type": "array",
             "title": "Starterlinks",
-            "description": "Initial URLs to scrape"
+            "description": "Initial http or https URLs to scrape"
           },
           "applicationName": {
             "type": "string",
@@ -7003,15 +10940,115 @@
             "title": "Skipcache",
             "description": "Whether to skip already processed data from a different session when scraper input is the same.",
             "default": false
+          },
+          "trustedDomains": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trusteddomains",
+            "description": "Sent by midPoint 4.11 and later. Accepted and ignored.",
+            "deprecated": true
+          },
+          "maxScraperIterations": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxscraperiterations",
+            "description": "Sent by midPoint 4.11 and later. Accepted and ignored.",
+            "deprecated": true
+          },
+          "runParts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runparts",
+            "description": "Sent by midPoint 4.11 and later. Accepted and ignored.",
+            "deprecated": true
+          },
+          "scraperUrlSelectMethod": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scraperurlselectmethod",
+            "description": "Sent by midPoint 4.11 and later. Accepted and ignored.",
+            "deprecated": true
+          },
+          "returnFulltext": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returnfulltext",
+            "description": "Sent by midPoint 4.11 and later. Accepted and ignored.",
+            "deprecated": true
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "starterLinks",
           "applicationName"
         ],
         "title": "ScrapeRequest",
-        "description": "Input payload to start the scrape job."
+        "description": "Request body to start the scrape job.\n\nThe ignored fields are excluded from dumps, so they change neither the stored job\ninput nor its cache identity."
+      },
+      "ScrapeResult": {
+        "properties": {
+          "finishReason": {
+            "type": "string",
+            "title": "Finishreason"
+          },
+          "savedDocumentationsCount": {
+            "type": "integer",
+            "title": "Saveddocumentationscount"
+          },
+          "savedChunksCount": {
+            "type": "integer",
+            "title": "Savedchunkscount"
+          },
+          "savedDocumentations": {
+            "items": {
+              "$ref": "#/components/schemas/Documentation"
+            },
+            "type": "array",
+            "title": "Saveddocumentations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "finishReason",
+          "savedDocumentationsCount",
+          "savedChunksCount",
+          "savedDocumentations"
+        ],
+        "title": "ScrapeResult"
       },
       "SearchIntent": {
         "type": "string",
@@ -7044,6 +11081,65 @@
         "title": "SessionCreateResponse",
         "description": "Response model for session creation."
       },
+      "SessionJobsResponse": {
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sessionid",
+            "description": "Session ID"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobSummary"
+            },
+            "type": "array",
+            "title": "Jobs",
+            "description": "All jobs of the session, oldest first"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sessionId",
+          "jobs"
+        ],
+        "title": "SessionJobsResponse"
+      },
+      "SessionSummaryResponse": {
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sessionid",
+            "description": "Session ID"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat",
+            "description": "Creation time (ISO 8601)"
+          },
+          "updatedAt": {
+            "type": "string",
+            "title": "Updatedat",
+            "description": "Last change time (ISO 8601)"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Confirmation message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sessionId",
+          "createdAt",
+          "updatedAt",
+          "message"
+        ],
+        "title": "SessionSummaryResponse"
+      },
       "SqlAvailabilityInfo": {
         "properties": {
           "databaseName": {
@@ -7056,6 +11152,20 @@
         "type": "object",
         "title": "SqlAvailabilityInfo",
         "description": "SQL-specific connectivity info: the target database/schema name.\n\nAlways present on the final payload (empty when the integration is not SQL)."
+      },
+      "SqlAvailabilityOverride": {
+        "properties": {
+          "databaseName": {
+            "type": "string",
+            "title": "Databasename",
+            "description": "Database/schema name the connector must connect to. Populated only for SQL integrations.",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SqlAvailabilityOverride",
+        "description": "SQL connectivity info."
       },
       "SqlConnectorAttribute": {
         "properties": {

@@ -17,8 +17,11 @@ Module: `src/modules/scrape/` (crawling built on crawl4ai + Playwright via
 | Endpoint | Purpose
 
 | `POST /api/scrape/{sessionId}/scrape`
-| Enqueue a scrape job. Body: `ScrapeRequest` — `starterLinks` (required),
-  `applicationName` (required), `applicationVersion`, `skipCache`.
+| Enqueue a scrape job. Body: `ScrapeRequest` — `starterLinks` (required, http
+  or https URLs), `applicationName` (required), `applicationVersion`,
+  `skipCache`. midPoint also sends `trustedDomains`, `maxScraperIterations`,
+  `runParts`, `scraperUrlSelectMethod` and `returnFulltext`. These fields are
+  accepted and ignored.
 
 | `GET /api/scrape/{sessionId}/scrape`
 | Poll the job status; progress is reported per scraper iteration.

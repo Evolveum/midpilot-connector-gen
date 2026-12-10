@@ -17,8 +17,10 @@ import logging
 from typing import Any, Awaitable, Callable, Dict
 from uuid import UUID
 
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.observability.logging import describe_validation_error
 from src.database.repositories.relevant_chunk_repository import RelevantChunkRepository
 from src.database.repositories.session_repository import SessionRepository
 from src.documents.normalize import normalize_object_class_name
@@ -36,10 +38,12 @@ from src.documents.relevance import (
 )
 from src.jobs.schema import JobStatusMultiDocResponse
 from src.modules.digester.entities.object_classes import resolve_object_class, upsert_object_class
+from src.modules.digester.errors import InvalidObjectClassesOutputError
 from src.modules.digester.schemas import (
     AttributeResponse,
     ConnectivityEndpointResponse,
     EndpointResponse,
+    ObjectClassDetailResponse,
     ObjectClassesResponse,
 )
 from src.shared.enums import JobStatus
@@ -329,7 +333,8 @@ def _select_attributes_payload(hydrated_attributes: Dict[str, Any]) -> Dict[str,
         return attributes
     if "attributes" in hydrated_attributes:
         return {}
-    return hydrated_attributes
+    # The contexts are returned next to the attributes, not as attributes.
+    return {key: value for key, value in hydrated_attributes.items() if key not in ("scimContext", "sqlContext")}
 
 
 async def build_object_class_detail(
@@ -390,3 +395,24 @@ async def build_object_class_detail(
             result["endpoints"] = []
 
     return result
+
+
+async def read_object_class_detail(
+    db: AsyncSession,
+    repo: SessionRepository,
+    session_id: UUID,
+    object_class: str,
+) -> ObjectClassDetailResponse:
+    """Return the object class detail in its response schema.
+
+    A ``PUT`` before 1.1.0 stored any JSON. Keys the schema does not know are left out. A value
+    the schema does not allow is reported like any other stored class data that breaks the contract.
+    """
+    detail = await build_object_class_detail(db, repo, session_id, object_class)
+    try:
+        return ObjectClassDetailResponse.model_validate(detail, extra="ignore")
+    except ValidationError as exc:
+        logger.warning(
+            "[Digester:Results] Stored object class does not match its schema: %s", describe_validation_error(exc)
+        )
+        raise InvalidObjectClassesOutputError(session_id) from exc

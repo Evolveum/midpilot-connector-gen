@@ -2,6 +2,7 @@
 #
 # Licensed under the EUPL-1.2 or later.
 import asyncio
+import json
 import logging
 import ssl
 from functools import lru_cache
@@ -15,11 +16,12 @@ from langchain_core.prompts import BasePromptTemplate, ChatPromptTemplate
 from langchain_core.runnables import Runnable, RunnableLambda, RunnableParallel
 from langchain_openai import ChatOpenAI
 from openai import APIConnectionError, APITimeoutError
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from src.config import ReasoningEffort, config
 from src.core.errors import LLMUnavailableError
 from src.core.observability.llm_metrics import get_llm_metrics_handler
+from src.core.observability.logging import describe_validation_error
 
 logger = logging.getLogger(__name__)
 
@@ -224,7 +226,14 @@ def make_basic_chain(prompt: BasePromptTemplate, llm: ChatOpenAI, parser: BaseOu
                     # Preserve the normal parser-retry path for outputs that have
                     # additional syntax or schema validation errors.
                     pass
-        return await retry_parser.aparse_with_prompt(completion, param["prompt_value"])
+        try:
+            return await retry_parser.aparse_with_prompt(completion, param["prompt_value"])
+        except OutputParserException as exc:
+            # The parser's message quotes the whole model output, which is derived from
+            # uploaded documentation and midPoint errors. Logs and tracebacks get the reason only.
+            raise OutputParserException(
+                f"The model output could not be parsed after a retry: {describe_parse_failure(exc)}"
+            ) from None
 
     completion_chain = prompt | llm
     retry_parser = RetryWithErrorOutputParser.from_llm(parser=parser, llm=llm)
@@ -232,6 +241,21 @@ def make_basic_chain(prompt: BasePromptTemplate, llm: ChatOpenAI, parser: BaseOu
     chain = RunnableParallel(completion=completion_chain, prompt_value=prompt) | RunnableLambda(parse_with_retry)
 
     return chain
+
+
+def describe_parse_failure(exc: BaseException) -> str:
+    """Say why model output did not parse, without quoting the output.
+
+    Parser exceptions quote the whole output and pydantic errors the rejected values,
+    so only the error positions and types are given: field paths for a validation
+    error, line and column for invalid JSON, otherwise the exception type.
+    """
+    cause = exc.__cause__ if isinstance(exc, OutputParserException) and exc.__cause__ is not None else exc
+    if isinstance(cause, ValidationError):
+        return describe_validation_error(cause)
+    if isinstance(cause, json.JSONDecodeError):
+        return f"invalid JSON at line {cause.lineno}, column {cause.colno}"
+    return type(cause).__name__
 
 
 def _repair_invalid_json_apostrophe_escapes(value: str) -> str:

@@ -13,7 +13,7 @@ import-linter (`uv run poe importcheck`, configured in `pyproject.toml`).
 - [`src/modules`](src/modules) - feature pipelines (discovery, scrape, digester, codegen)
 - [`src/session`](src/session) - session context: routes, documentation upload/processing, ownership check
 - [`src/auth`](src/auth) - API key authentication and key management endpoints
-- [`src/api`](src/api) - shared HTTP edge: exception handlers, job status response builders, readiness route
+- [`src/api`](src/api) - shared HTTP edge: exception handlers, request validation, job status response builders, readiness route
 - [`src/jobs`](src/jobs) - durable PostgreSQL job queue (claiming worker, runner,
   lifecycle, caching, fencing, persistence)
 - [`src/documents`](src/documents) - documentation toolkit: chunking, LLM processing, filtering, relevance

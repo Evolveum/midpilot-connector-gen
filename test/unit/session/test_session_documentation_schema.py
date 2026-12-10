@@ -10,10 +10,9 @@ stored chunks."""
 from src.session.schema import Documentation
 
 
-def test_mismatched_payload_yields_no_chunks_and_captures_unexpected_keys() -> None:
-    """A conndev object-class document has none of the expected fields; it must
-    parse into an empty document while preserving the unexpected keys so the
-    import endpoint can report why the payload was rejected."""
+def test_unknown_keys_of_a_stored_document_are_left_out() -> None:
+    """A document read from storage must fit the response schema, which has no
+    room for unknown keys, so they are dropped instead of being returned."""
     conndev_payload = {
         "namespace": "urn:ietf:params:scim:schemas:core:2.0:Group",
         "attributes": [{"name": "displayName", "type": "string"}],
@@ -26,13 +25,7 @@ def test_mismatched_payload_yields_no_chunks_and_captures_unexpected_keys() -> N
 
     assert document.chunks == []
     assert "chunks" not in document.model_fields_set
-    assert sorted((document.model_extra or {}).keys()) == [
-        "attributes",
-        "locator",
-        "name",
-        "namespace",
-        "uid",
-    ]
+    assert document.model_dump(by_alias=True) == {"docId": None, "chunks": []}
 
 
 def test_explicit_empty_chunks_is_distinguishable_from_mismatch() -> None:
@@ -42,7 +35,6 @@ def test_explicit_empty_chunks_is_distinguishable_from_mismatch() -> None:
 
     assert document.chunks == []
     assert "chunks" in document.model_fields_set
-    assert not (document.model_extra or {})
 
 
 def test_valid_chunk_bundle_parses_chunks() -> None:

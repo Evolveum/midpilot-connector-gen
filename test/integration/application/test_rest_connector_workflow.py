@@ -280,3 +280,105 @@ def test_same_documentation_in_a_new_session_reuses_the_digester_results(applica
     assert _without_documentation_references(second) == _without_documentation_references(first)
     # The reused results point to the documents of the new session.
     assert second["objectClasses"][0]["relevantDocumentations"] != first["objectClasses"][0]["relevantDocumentations"]
+
+
+def _midpoint_restore_requests(documents: list[dict[str, Any]], results: dict[str, Any]) -> list[tuple[str, Any]]:
+    """The PUT requests midPoint sends to a new session, built from the results it keeps.
+
+    midPoint does not keep the confidence, the superclass or the attribute sequences. It sends the
+    relevance as a text and the method in lowercase.
+    """
+
+    def references(item: dict[str, Any]) -> list[dict[str, str]]:
+        return [{"docId": ref["docId"], "chunkId": ref["chunkId"]} for ref in item["relevantDocumentations"]]
+
+    metadata = results["metadata"]
+    base_endpoint = {"baseApiEndpoint": metadata["restAvailability"]["baseApiEndpoint"]}
+    flags = ("mandatory", "updatable", "creatable", "readable", "multivalue", "returnedByDefault")
+    return [
+        (
+            "/digester/{id}/metadata",
+            {"infoMetadata": {"name": metadata["name"], "apiType": ["rest"], "restAvailability": base_endpoint}},
+        ),
+        *((f"/session/{{id}}/documentation/{document['docId']}", document) for document in documents),
+        (
+            "/digester/{id}/classes",
+            {
+                "objectClasses": [
+                    {
+                        "name": item["name"],
+                        "superclass": None,
+                        "description": item["description"],
+                        "relevant": "true",
+                        "abstract": False,
+                        "embedded": False,
+                        "relevantDocumentations": references(item),
+                    }
+                    for item in results["objectClasses"]
+                ]
+            },
+        ),
+        (
+            "/digester/{id}/classes/User/endpoints",
+            {
+                "endpoints": [
+                    {
+                        "path": item["path"],
+                        "description": item["description"],
+                        "responseContentType": item["responseContentType"],
+                        "requestContentType": item["requestContentType"],
+                        "method": item["method"].lower(),
+                        "suggestedUse": item["suggestedUse"],
+                        "relevantDocumentations": references(item),
+                    }
+                    for item in results["endpoints"]
+                ]
+            },
+        ),
+        (
+            "/digester/{id}/classes/User/attributes",
+            {
+                "attributes": {
+                    name: {
+                        "type": item["type"],
+                        "format": item["format"] or "null",
+                        "description": item["description"],
+                        **{flag: bool(item[flag]) for flag in flags},
+                        "scimAttribute": None,
+                        "relevantDocumentations": references(item),
+                    }
+                    for name, item in results["attributes"].items()
+                }
+            },
+        ),
+    ]
+
+
+def test_session_restored_by_midpoint_continues_with_codegen(application) -> None:
+    """midPoint recreates a deleted session from its own copy of the results and continues the wizard."""
+    application.fake_llm.replies = LLM_REPLIES
+    session_id, results = _digest_documentation(application)
+    session_url = f"{application.base}/session/{session_id}"
+    class_url = f"{application.base}/digester/{session_id}/classes/User"
+    documents = application.client.get(f"{session_url}/documentation").json()
+    assert application.client.delete(session_url).is_success
+    assert application.client.post(session_url).is_success
+
+    for path, body in _midpoint_restore_requests(documents, results):
+        response = application.client.put(f"{application.base}{path.format(id=session_id)}", json=body)
+        assert response.status_code == 200, f"{path}: {response.text}"
+
+    assert application.client.get(f"{session_url}/documentation").json() == documents
+    restored = application.client.get(class_url).json()
+    assert restored["relevantDocumentations"] == results["objectClasses"][0]["relevantDocumentations"] != []
+    assert [(item["method"], item["path"]) for item in restored["endpoints"]] == [("get", "/users")]
+    for name, attribute in results["attributes"].items():
+        assert restored["attributes"][name]["description"] == attribute["description"]
+        assert restored["attributes"][name]["relevantDocumentations"] == attribute["relevantDocumentations"] != []
+
+    # The returned class can be sent back and nothing changes.
+    assert application.client.put(class_url, json=restored).status_code == 200
+    assert application.client.get(class_url).json() == restored
+
+    search = application.run_job(f"/codegen/{session_id}/classes/User/search/all")
+    assert search == {"code": SEARCH_CODE, "format": "GROOVY"}

@@ -78,6 +78,103 @@ Below the router, code raises domain errors (`AppError` subclasses) instead of
 `HTTPException`; centralized handlers in `src/api/exception_handlers.py` map
 them to HTTP responses.
 
+== Request validation
+
+Every request under `/api/v1` is validated before the handler runs. An invalid
+request gets `422` with `{"detail": [{"type", "loc", "msg"}]}`. The response
+names the invalid fields and never contains the rejected values.
+
+[cols="1,3", options="header"]
+|===
+| Part | Rule
+
+| JSON body
+| The model extends `StrictRequestModel` (`src/core/schema.py`), which rejects
+  unknown fields. Only the content of `scimContext` and of the `metadata` of a
+  documentation chunk is free.
+
+| Query and multipart
+| `reject_unknown_parameters` (`src/api/request_validation.py`) rejects every
+  query parameter and multipart part that the route does not declare.
+
+| Object class and relation names in the path
+| `entity_name_path` rejects blank names, control characters and names longer
+  than 200 characters.
+
+| `X-Gravitee-Api-Key`
+| Validated by `authenticate_request` (`src/auth/dependencies.py`), which returns
+  `401`.
+|===
+
+Strict models belong only to the HTTP boundary. Models that read stored data, job
+inputs or LLM output ignore unknown fields, because an earlier release may have
+written them. `ScrapeRequest` and `ScrapeJobInput` show the split.
+
+The `PUT` bodies for digester results are in
+`src/modules/digester/schemas/overrides.py`. midPoint restores a session through
+them, and one rejected request stops the restore. They therefore accept every
+result that `GET` returns and everything that midPoint sends, such as a `null`
+method. A new field in a digester result must be added there too.
+
+midPoint sends some fields that have no effect. They are declared as deprecated,
+accepted and ignored. The requests of midPoint are covered by
+`test/unit/api/test_request_validation.py`, the restore of a session by
+`test/integration/application/test_rest_connector_workflow.py`.
+
+== Response validation
+
+Every success response with a JSON body is checked against the response model of
+its route before it is sent. `ResponseValidationMiddleware`
+(`src/api/response_validation.py`) validates the body and rejects unknown fields.
+A response that does not match is replaced by `500` with
+`{"error": {"code": "internal_error", "message": "Internal server error"}}`. The
+log line `[Api:Validation] Invalid response` names the route, the field paths and
+the error types. It never contains the values.
+
+[cols="1,3", options="header"]
+|===
+| Part | Rule
+
+| Routes
+| Every route has a response model, set by `response_model` or by the return type
+  of the handler. A free object (`Dict[str, Any]`) is not allowed. Only the content of `scimContext`, of the `metadata` of a documentation
+  chunk and of the `defaultValue` of a SQL column is free.
+
+| Models only for a response
+| They extend `StrictResponseModel` (`src/core/schema.py`). A handler that returns
+  a dictionary with an unknown key then fails. Without it, FastAPI drops the key
+  without notice.
+
+| Job status
+| Each status route has a response class with a typed `result`. The builders in
+  `src/api/responses.py` read the stored result through that model. A stored
+  result that does not match is returned with `200`, `status: failed` and the
+  error `Corrupted result payload`. The validation error is logged. The cache
+  reuses a previous result only when it matches the result type that the worker
+  declares. Otherwise the worker runs again.
+
+| Counters
+| Counters of progress, uploads and chunks have `minimum: 0`.
+|===
+
+Models that are also used for stored data or LLM output keep accepting unknown
+fields. Only the check of the sent body rejects them. It calls Pydantic with
+`extra="forbid"`, which also applies to nested models.
+
+Data stored by an earlier release must still be readable. The object class detail
+and the documentation leave out keys that their schema does not know. Before
+1.1.0, a `PUT` of digester results stored any JSON. A stored object class with a
+value that its schema does not allow gives `422` with the code
+`invalid_object_classes_output`, and the log names the invalid fields. A valid
+`PUT` or a new extraction of the object classes repairs it. A route
+that leaves out empty fields uses `response_model_exclude_unset`. With
+`response_model_exclude_none`, a stored `null`, such as the `format` of empty
+generated code, would be lost.
+
+`HEAD`, `204`, error responses and bodies that are not JSON are not checked. The
+check and the schema of every success response in OpenAPI are covered by
+`test/unit/api/test_response_validation.py`.
+
 == Shared application services
 
 [cols="1,3", options="header"]
@@ -155,6 +252,15 @@ distinguishable without any call site passing ids around.
   `src/core/observability/llm_metrics.py`, attached centrally in
   `get_default_llm`. Individual calls log at `DEBUG`; each job reports its
   totals at `INFO` when it finishes.
+* Logs are collected centrally and must not hold sensitive data. Records at `INFO`
+  and above carry no request bodies or authentication headers, no documentation text,
+  no LLM input or output and no SQL parameter values. Names from schemas, URLs and ids
+  are allowed. Validation errors and parse failures of LLM output are logged with
+  the field paths and error types only. `ValidationErrorFilter` removes the rejected
+  values from messages and tracebacks, so no call site has to do it.
+  `DEBUG` records may contain documentation text and LLM output,
+  so `DEBUG` is for local troubleshooting only. The `openai` and `httpcore`
+  loggers stay at `INFO` even then, because at `DEBUG` they write whole requests.
 * Successful requests to `+LOGGING__ACCESS_LOG_EXCLUDED_PATHS+` are omitted from
   the access log; failures on those paths are still logged. Add the job-status
   polling endpoints there when their poll interval drowns out the application log.

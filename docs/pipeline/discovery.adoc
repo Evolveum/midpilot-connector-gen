@@ -52,8 +52,10 @@ The most important request fields (full model:
   or `dummy` (no preference). Biases the search queries only — it is *not* the
   digester's link:../api-type.adoc[apiType].
 | `numQueries` | 8 | Distinct search queries to run (1–8).
-| `maxResultsPerQuery` | 10 | Results fetched per query.
-| `maxCandidateLinks` | 10 | Links returned after ranking.
+| `maxResultsPerQuery` | 10 | Results fetched per query (1–50).
+| `maxCandidateLinks` | 10 | Links returned after ranking (0–100, 0 means no
+  limit).
+| `maxFilterLlmCalls` | 3 | LLM calls for filtering links (1–20).
 | `enableLinkFiltering` / `enableLinkRanking` | `true` | LLM filter/rank steps.
 | `skipCache` | `false` | Force a fresh run (see
   link:../sessions-and-jobs.adoc[Result caching]).

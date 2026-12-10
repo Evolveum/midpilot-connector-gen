@@ -22,11 +22,12 @@ from src.core.observability.langfuse import build_llm_config
 from src.jobs import append_job_error, update_job_progress
 from src.modules.codegen.core.tracing import generation_run_name
 from src.modules.codegen.prompts.validation_error_prompts import build_rejected_artifact_block
-from src.modules.codegen.repair import NO_CODE_GENERATED, NO_REPAIR_GENERATED, build_repair_prompt_vars
+from src.modules.codegen.repair import build_repair_prompt_vars
 from src.modules.codegen.schema import CodegenRepairContext
 from src.modules.codegen.utils.connector_code_validation import collect_connector_code_errors
 from src.modules.codegen.utils.postprocess import coerce_llm_text, strip_markdown_fences
 from src.shared.enums import JobStage
+from src.shared.job_types import NO_CODE_GENERATED, NO_REPAIR_GENERATED
 
 logger = logging.getLogger(__name__)
 

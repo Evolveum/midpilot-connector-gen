@@ -11,9 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.api.responses import build_stage_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
-from src.jobs.schema import JobCreateResponse, JobStatusStageResponse
+from src.jobs.schema import JobCreateResponse
 from src.modules.discovery import orchestration
-from src.modules.discovery.schema import CandidateLinksInput
+from src.modules.discovery.schema import CandidateLinksInput, CandidateLinksOutput, DiscoveryJobStatusResponse
 from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.session_keys import DISCOVERY
 
@@ -29,6 +29,12 @@ router = APIRouter()
 async def discover_candidate_links(
     req: CandidateLinksInput,
     session_id: UUID = Path(..., description="Session ID"),
+    skip_cache: bool = Query(
+        False,
+        alias="skipCache",
+        deprecated=True,
+        description="Sent by midPoint. Accepted and ignored; use skipCache in the request body.",
+    ),
     db: AsyncSession = DbSession,
 ):
     """
@@ -49,9 +55,9 @@ async def discover_candidate_links(
 
 @router.get(
     "/{session_id}/discovery",
-    response_model=JobStatusStageResponse,
+    response_model=DiscoveryJobStatusResponse,
     summary="Get discovery job status",
-    response_model_exclude_none=True,
+    response_model_exclude_unset=True,
 )
 async def get_discovery_status(
     session_id: UUID = Path(..., description="Session ID"),
@@ -71,4 +77,4 @@ async def get_discovery_status(
         session_key=DISCOVERY.job_id,
         job_label="discovery",
     )
-    return await build_stage_status_response(jobId)
+    return await build_stage_status_response(jobId, CandidateLinksOutput, DiscoveryJobStatusResponse)

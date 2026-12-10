@@ -10,6 +10,9 @@ from fastapi import Depends, FastAPI
 
 from src.api.correlation import bind_session_correlation
 from src.api.exception_handlers import register_exception_handlers
+from src.api.request_validation import reject_unknown_parameters
+from src.api.response_validation import ResponseValidationMiddleware
+from src.api.responses import HealthResponse
 from src.auth.dependencies import authenticate_request
 from src.config import config
 from src.core import pool
@@ -61,6 +64,7 @@ def create_api() -> FastAPI:
         # midPoint parses these session responses in FastAPI's {"detail": ...} envelope.
         detail_envelope_errors=(DocumentationUploadRejectedError, SessionCreationFailedError),
     )
+    app.add_middleware(ResponseValidationMiddleware)
 
     app.include_router(
         root_router,
@@ -69,10 +73,11 @@ def create_api() -> FastAPI:
             Depends(bind_session_correlation),
             Depends(authenticate_request),
             Depends(enforce_session_ownership),
+            Depends(reject_unknown_parameters),
         ],
     )
 
-    @app.get("/health")
+    @app.get("/health", response_model=HealthResponse)
     async def health() -> dict:
         """
         Health check endpoint to verify the service is running.

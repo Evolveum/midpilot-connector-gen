@@ -56,8 +56,8 @@ async def test_deduplicate_and_sort_object_classes_keeps_all_and_sorts_by_confid
             job_id=uuid4(),
         )
 
-    assert [item.name for item in result.objectClasses] == ["Role", "User", "Permission"]
-    assert [item.confidence for item in result.objectClasses] == [
+    assert [item.name for item in result.object_classes] == ["Role", "User", "Permission"]
+    assert [item.confidence for item in result.object_classes] == [
         ConfidenceLevel.HIGH,
         ConfidenceLevel.MEDIUM,
         ConfidenceLevel.LOW,
@@ -85,8 +85,8 @@ async def test_deduplicate_and_sort_object_classes_defaults_to_low_when_confiden
             job_id=uuid4(),
         )
 
-    assert len(result.objectClasses) == 2
-    assert [item.confidence for item in result.objectClasses] == [ConfidenceLevel.LOW, ConfidenceLevel.LOW]
+    assert len(result.object_classes) == 2
+    assert [item.confidence for item in result.object_classes] == [ConfidenceLevel.LOW, ConfidenceLevel.LOW]
 
 
 @pytest.mark.asyncio
@@ -151,8 +151,8 @@ async def test_deduplicate_and_sort_object_classes_sorts_with_llm_inside_same_co
             job_id=uuid4(),
         )
 
-    assert [item.name for item in result.objectClasses] == ["User", "Account", "Group"]
-    assert [item.confidence for item in result.objectClasses] == [
+    assert [item.name for item in result.object_classes] == ["User", "Account", "Group"]
+    assert [item.confidence for item in result.object_classes] == [
         ConfidenceLevel.HIGH,
         ConfidenceLevel.HIGH,
         ConfidenceLevel.MEDIUM,
@@ -232,12 +232,12 @@ async def test_sql_ranking_uses_compact_payloads_and_restores_full_objects():
         {"name": "m_user", "description": ranking_descriptions["m_user"]},
     ]
 
-    assert [item.name for item in result.objectClasses] == ["m_user", "m_assignment"]
-    assert result.objectClasses[0].description == "Full user table description with every final-response detail."
-    assert result.objectClasses[0].superclass == "m_focus"
-    assert result.objectClasses[0].embedded is False
-    assert result.objectClasses[1].description == (
+    assert [item.name for item in result.object_classes] == ["m_user", "m_assignment"]
+    assert result.object_classes[0].description == "Full user table description with every final-response detail."
+    assert result.object_classes[0].superclass == "m_focus"
+    assert result.object_classes[0].embedded is False
+    assert result.object_classes[1].description == (
         "Full assignment table description with every final-response detail."
     )
-    assert result.objectClasses[1].superclass == "m_container"
-    assert result.objectClasses[1].embedded is True
+    assert result.object_classes[1].superclass == "m_container"
+    assert result.object_classes[1].embedded is True

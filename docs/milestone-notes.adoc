@@ -17,6 +17,124 @@ prepare this page).
 
 == 1.1.0
 
+=== 2026-12-09 Check every response against its schema
+
+Author: Alexander Brecko
+
+Description: Every success response with a JSON body is now checked against its
+schema before it is sent. midPoint 4.11.0, 4.11.1 and 4.12-M1 need no change. For
+valid data, the content of the responses did not change. Only the order of keys
+in some job results and in the object class detail now follows the schema.
+Clients that read JSON by key names are not affected. Scripts and other clients
+can be affected by these changes:
+
+* A response that does not match its schema is not sent. It is replaced by `500`
+with the code `internal_error`. The log line `[Api:Validation] Invalid response`
+names the endpoint and the invalid fields.
+* `GET /api/v1/digester/{session_id}/classes/{object_class}` returns `422` with
+the code `invalid_object_classes_output` when the stored class has a value that
+its schema does not allow. Only a `PUT` of a client other than midPoint before
+1.1.0 could store such a value, for example `relevant` as a JSON boolean or the
+endpoint method `OPTIONS`. Before, the stored value was returned. Unknown keys of
+the stored class are left out and do not cause an error.
+* A finished job whose stored result does not match its schema returns `200` with
+`status: failed` and the error `Corrupted result payload`. This applied to
+digester jobs before. It now also applies to codegen, scrape and discovery jobs.
+The results that the service writes always match. A new codegen or discovery job
+with the same input does not reuse such a result. It runs again.
+* `docs/api/openapi.json` describes the result of every job and every response
+body. Free objects were replaced by named schemas. Counters have `minimum: 0`.
+
+The database schema, stored data and configuration did not change.
+
+Required Upgrade Steps
+
+. midPoint: no step is required.
+. Deploy 1.1.0 and restart. No database migration is required.
+. Validate: open an existing session in midPoint and continue the connector
+development. The service log must not contain `[Api:Validation] Invalid response`.
+Each such line names an endpoint and fields that must be reported as a defect.
+. Check the log for `[Digester:Results] Stored object class does not match its
+schema`. Store each affected class again with a valid
+`PUT /api/v1/digester/{session_id}/classes/{object_class}`, or run the extraction
+of the object classes again.
+
+Rollback Procedure (If Upgrade Fails)
+
+. Deploy 1.0.2 and restart. No data has to be restored, because stored data did
+not change.
+. Validate: `GET /api/v1/digester/{session_id}/classes/{object_class}` returns the
+stored class again, also with values outside its schema.
+
+Notes & References
+
+* Related PR: Not assigned.
+* Docs: `docs/architecture.adoc` (Response validation), `docs/api/openapi.json`.
+* Affected configs: None.
+
+=== 2026-12-08 Reject requests with unknown or invalid input
+
+Author: Alexander Brecko
+
+Description: The API used to ignore unknown body fields, query parameters and
+multipart parts. They are now rejected with `422`, together with some values that
+were accepted before. midPoint 4.11.0, 4.11.1 and 4.12-M1 need no change. The
+fields they send without effect are still accepted and ignored. Scripts and other
+clients can be affected:
+
+* An unknown query parameter or multipart part is rejected on every endpoint
+under `/api/v1`.
+* An unknown body field is rejected by every endpoint that takes a JSON body.
+* `PUT` of object classes, endpoints, relations, connectivity endpoints and
+metadata needs the main field (`objectClasses`, `endpoints`, `relations` or
+`infoMetadata`). The body `{}` used to remove the stored result.
+* `PUT` of digester results checks the type of every field. `relevant` must be the
+text `true`, `false` or `maybe`. The method of an endpoint must be GET, POST, PUT,
+PATCH, DELETE or HEAD, in any case, or null.
+* `PUT` of metadata rejects an unknown `apiType`, `type`, `status` or `sources`
+value. Unknown `apiType` and `type` values used to be dropped. `dummy` is still
+accepted in `apiType` and dropped.
+* The import of processed documentation accepts only `scraper` and `upload` in
+`source`, an ISO 8601 time in `createdAt` and UUIDs in `scrapeJobIds`.
+* Discovery accepts `maxResultsPerQuery` from 1 to 50, `maxCandidateLinks` from 0
+to 100 and `maxFilterLlmCalls` from 1 to 20.
+* Scrape accepts only http and https URLs in `starterLinks`.
+* `preferredEndpoints[].method` must be GET, POST, PUT, PATCH, DELETE, HEAD or
+OPTIONS, in any case.
+* Object class and relation names in the path must not be blank, longer than 200
+characters or contain control characters.
+* `offset` of the class documentation endpoint must not be above 2147483647. Very
+large values used to end with `500`.
+* The items of `detail` in a `422` response contain only `type`, `loc` and `msg`.
+The optional `input` and `ctx` with the rejected values are no longer returned.
+
+The database schema, stored data and configuration did not change. Jobs queued by
+1.0.2 keep their input.
+
+Required Upgrade Steps
+
+. midPoint: no step is required.
+. Other clients: compare the requests with `docs/api/openapi.json` and remove
+fields and parameters that are not declared there.
+. Deploy 1.1.0 and restart. No database migration is required.
+. Validate with a request that has an unknown parameter:
+`curl -i -H "X-Gravitee-Api-Key: <key>" "https://<host>/api/v1/ready?unexpected=1"`.
+The response is `422` and names `unexpected`.
+. Check the log for `[Api:Validation] Rejected`. Each line names the endpoint and
+the rejected fields of a client that must be changed.
+
+Rollback Procedure (If Upgrade Fails)
+
+. Deploy 1.0.2 and restart. No data has to be restored, because stored data did
+not change.
+. Validate: the request above no longer returns `422`.
+
+Notes & References
+
+* Related PR: Not assigned.
+* Docs: `docs/architecture.adoc` (Request validation), `docs/api/openapi.json`.
+* Affected configs: None.
+
 === 2026-11-09 Automatic deletion of inactive sessions after 7 days
 
 Author: Alexander Brecko

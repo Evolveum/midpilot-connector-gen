@@ -10,17 +10,23 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.api.responses import build_multi_doc_status_response
+from src.api.request_validation import entity_name_path
+from src.api.responses import ObjectClassMessageResponse, build_typed_job_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
 from src.documents.normalize import normalize_object_class_name
-from src.jobs.schema import JobCreateResponse, JobStatusMultiDocResponse
+from src.jobs.schema import JobCreateResponse
 from src.modules.codegen import generation
 from src.modules.codegen.enums import ArtifactKind, build_object_class_operation_key
 from src.modules.codegen.orchestration import schedule_operation_job
 from src.modules.codegen.persistence import store_object_class_output_override
 from src.modules.codegen.routes.dependencies import validated_connector_code
-from src.modules.codegen.schema import CodegenOperationInput, GroovyCodePayload
+from src.modules.codegen.schema import (
+    CodegenOperationInput,
+    ConnectorCode,
+    ConnectorCodeJobStatusResponse,
+    GroovyCodePayload,
+)
 from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.enums import ApiType
 from src.shared.job_types import JobType
@@ -38,7 +44,7 @@ router = APIRouter()
 )
 async def generate_create(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     skip_cache: bool = Query(False, alias="skipCache", description="Whether to skip cached data for generation"),
     api_type: Optional[ApiType] = Query(
         None,
@@ -75,12 +81,12 @@ async def generate_create(
 @router.get(
     "/{session_id}/classes/{object_class}/create",
     tags=["Codegen: Create"],
-    response_model=JobStatusMultiDocResponse,
+    response_model=ConnectorCodeJobStatusResponse,
     summary="Get create generation status",
 )
 async def get_create_status(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     jobId: Optional[UUID] = Query(None, description="Job ID (optional)"),
     db: AsyncSession = DbSession,
 ):
@@ -100,17 +106,18 @@ async def get_create_status(
         not_found_detail=f"No create job found for {object_class} in session {session_id}",
     )
 
-    return await build_multi_doc_status_response(jobId)
+    return await build_typed_job_status_response(jobId, ConnectorCode, ConnectorCodeJobStatusResponse)
 
 
 @router.put(
     "/{session_id}/classes/{object_class}/create",
+    response_model=ObjectClassMessageResponse,
     tags=["Codegen: Create"],
     summary="Override create code",
 )
 async def override_create(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     create_code: GroovyCodePayload = Depends(validated_connector_code),
     db: AsyncSession = DbSession,
 ):
@@ -138,7 +145,7 @@ async def override_create(
 )
 async def generate_update(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     skip_cache: bool = Query(False, alias="skipCache", description="Whether to skip cached data for generation"),
     api_type: Optional[ApiType] = Query(
         None,
@@ -175,12 +182,12 @@ async def generate_update(
 @router.get(
     "/{session_id}/classes/{object_class}/update",
     tags=["Codegen: Update"],
-    response_model=JobStatusMultiDocResponse,
+    response_model=ConnectorCodeJobStatusResponse,
     summary="Get update generation status",
 )
 async def get_update_status(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     jobId: Optional[UUID] = Query(None, description="Job ID (optional)"),
     db: AsyncSession = DbSession,
 ):
@@ -200,17 +207,18 @@ async def get_update_status(
         not_found_detail=f"No update job found for {object_class} in session {session_id}",
     )
 
-    return await build_multi_doc_status_response(jobId)
+    return await build_typed_job_status_response(jobId, ConnectorCode, ConnectorCodeJobStatusResponse)
 
 
 @router.put(
     "/{session_id}/classes/{object_class}/update",
+    response_model=ObjectClassMessageResponse,
     tags=["Codegen: Update"],
     summary="Override update code",
 )
 async def override_update(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     update_code: GroovyCodePayload = Depends(validated_connector_code),
     db: AsyncSession = DbSession,
 ):
@@ -238,7 +246,7 @@ async def override_update(
 )
 async def generate_delete(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     skip_cache: bool = Query(False, alias="skipCache", description="Whether to skip cached data for generation"),
     api_type: Optional[ApiType] = Query(
         None,
@@ -275,12 +283,12 @@ async def generate_delete(
 @router.get(
     "/{session_id}/classes/{object_class}/delete",
     tags=["Codegen: Delete"],
-    response_model=JobStatusMultiDocResponse,
+    response_model=ConnectorCodeJobStatusResponse,
     summary="Get delete generation status",
 )
 async def get_delete_status(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     jobId: Optional[UUID] = Query(None, description="Job ID (optional)"),
     db: AsyncSession = DbSession,
 ):
@@ -300,17 +308,18 @@ async def get_delete_status(
         not_found_detail=f"No delete job found for {object_class} in session {session_id}",
     )
 
-    return await build_multi_doc_status_response(jobId)
+    return await build_typed_job_status_response(jobId, ConnectorCode, ConnectorCodeJobStatusResponse)
 
 
 @router.put(
     "/{session_id}/classes/{object_class}/delete",
+    response_model=ObjectClassMessageResponse,
     tags=["Codegen: Delete"],
     summary="Override delete code",
 )
 async def override_delete(
     session_id: UUID = Path(..., description="Session ID"),
-    object_class: str = Path(..., description="Object class name"),
+    object_class: str = entity_name_path(description="Object class name"),
     delete_code: GroovyCodePayload = Depends(validated_connector_code),
     db: AsyncSession = DbSession,
 ):

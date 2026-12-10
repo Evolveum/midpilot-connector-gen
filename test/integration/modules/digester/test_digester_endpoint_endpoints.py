@@ -14,6 +14,7 @@ from src.modules.digester.routes.endpoints import (
     extract_class_endpoints,
     override_class_endpoints,
 )
+from src.modules.digester.schemas import EndpointsOverride
 from src.shared.enums import ApiType
 
 
@@ -63,14 +64,14 @@ async def test_override_class_endpoints_success():
         response = await override_class_endpoints(
             session_id=session_id,
             object_class="User",
-            endpoints={"listUsers": {"method": "GET", "path": "/users"}},
+            endpoints=EndpointsOverride.model_validate({"endpoints": [{"method": "GET", "path": "/users"}]}),
             db=MagicMock(),
         )
 
     mock_repo.session_exists.assert_awaited_once_with(session_id)
     mock_repo.update_session.assert_awaited_once_with(
         session_id,
-        {"userEndpointsOutput": {"listUsers": {"method": "GET", "path": "/users"}}},
+        {"userEndpointsOutput": {"endpoints": [{"method": "GET", "path": "/users"}]}},
     )
     mock_relevant_repo.replace_relevant_chunks_for_result.assert_awaited_once()
     assert response["message"].startswith("Endpoints for user overridden successfully")

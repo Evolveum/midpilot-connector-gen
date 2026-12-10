@@ -10,14 +10,19 @@ from uuid import UUID
 from fastapi import APIRouter, Body, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.api.responses import build_multi_doc_status_response
+from src.api.responses import MessageResponse, build_typed_job_status_response
 from src.core.db import DbSession
 from src.database.repositories.session_repository import SessionRepository
-from src.jobs.schema import JobCreateResponse, JobStatusMultiDocResponse
+from src.jobs.schema import JobCreateResponse
 from src.modules.codegen.orchestration import schedule_authorization_job
 from src.modules.codegen.persistence import store_authorization_override
 from src.modules.codegen.routes.dependencies import validated_connector_code
-from src.modules.codegen.schema import AuthorizationCodegenInput, GroovyCodePayload
+from src.modules.codegen.schema import (
+    AuthorizationCodegenInput,
+    ConnectorCode,
+    ConnectorCodeJobStatusResponse,
+    GroovyCodePayload,
+)
 from src.session.access import ensure_session_exists, resolve_session_job_id
 from src.shared.enums import ApiType
 from src.shared.session_keys import AUTHORIZATION
@@ -61,7 +66,7 @@ async def generate_authorization(
 
 @router.get(
     "/{session_id}/authorization",
-    response_model=JobStatusMultiDocResponse,
+    response_model=ConnectorCodeJobStatusResponse,
     summary="Get authorization generation status",
 )
 async def get_authorization_status(
@@ -84,11 +89,12 @@ async def get_authorization_status(
         not_found_detail=f"No authorization job found in session {session_id}",
     )
 
-    return await build_multi_doc_status_response(jobId)
+    return await build_typed_job_status_response(jobId, ConnectorCode, ConnectorCodeJobStatusResponse)
 
 
 @router.put(
     "/{session_id}/authorization",
+    response_model=MessageResponse,
     summary="Override authorization code",
 )
 async def override_authorization(

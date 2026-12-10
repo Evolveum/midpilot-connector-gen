@@ -63,7 +63,6 @@ class ScrapeAndProcessSettings(BaseModel):
             "zh",
             "sk",
             "ru",
-            "fr",
             "it",
             "nl",
             "pl",

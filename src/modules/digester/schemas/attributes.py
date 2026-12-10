@@ -135,21 +135,6 @@ class AttributeInfoBase(AttributeBooleanFlagsBase, RelevantDocumentationsMixin):
     )
 
 
-class ExtractedAttributeInfoSCIM(AttributeInfoBase):
-    """
-    LLM extraction model for object class property metadata.
-    Contains only fields the LLM should produce.
-    """
-
-    scimAttribute: Optional[str] = Field(
-        default=None,
-        description=(
-            "For SCIM mapping scenarios, the source SCIM attribute/path that maps to this application attribute "
-            "(e.g., 'userName', 'emails[0].value', 'profile.startDate'). Leave null when not applicable."
-        ),
-    )
-
-
 class DiscoveryAttribute(AttributeBase):
     model_config = {"extra": "forbid"}
 
@@ -408,7 +393,7 @@ class ExtractedAttributeResponseSCIM(BaseModel):
     LLM extraction response for attributes.
     """
 
-    attributes: Dict[str, ExtractedAttributeInfoSCIM] = Field(
+    attributes: Dict[str, AttributeInfoScim] = Field(
         default_factory=dict,
         description="Map of attribute name to extracted metadata.",
     )

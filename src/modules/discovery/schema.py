@@ -4,12 +4,13 @@
 
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Literal
+from typing import Any, List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
-from src.core.schema import CamelCaseModel
+from src.core.schema import CamelCaseModel, StrictRequestModel
 from src.integrations.web import SearchResult
+from src.jobs.schema import JobStatusStageResponse
 
 DiscoveryIntegrationType = Literal["scim", "rest", "dummy"]
 
@@ -22,7 +23,9 @@ class RankedLinks(BaseModel):
     links: List[str] = Field(description="List of links ordered from most relevant to least relevant")
 
 
-class CandidateLinksInput(CamelCaseModel):
+class CandidateLinksJobInput(CamelCaseModel):
+    """Input of the discovery job, also as stored by earlier releases."""
+
     @field_validator("integration_type", mode="before")
     @classmethod
     def normalize_integration_type(cls, value: Any) -> str:
@@ -83,15 +86,50 @@ class CandidateLinksInput(CamelCaseModel):
     )
 
 
+class CandidateLinksInput(StrictRequestModel, CandidateLinksJobInput):
+    """Request body to start the discovery job."""
+
+    max_results_per_query: int = Field(
+        default=10,
+        ge=1,
+        le=50,
+        description="How many results to fetch per query and backend (allowed range: 1-50)",
+    )
+    max_candidate_links: int = Field(
+        default=10,
+        ge=0,
+        le=100,
+        description="Max number of candidate links to return after ranking/selection (allowed range: 0-100, 0 = no limit)",
+    )
+    max_filter_llm_calls: int = Field(
+        default=3,
+        ge=1,
+        le=20,
+        description="Maximum number of LLM calls for filtering irrelevant links (allowed range: 1-20)",
+    )
+
+
+class CandidateLink(SearchResult):
+    """A search result selected for crawling, with the query that found it."""
+
+    query: str = Field(..., description="Search query that returned the link")
+
+
 class CandidateLinksOutput(CamelCaseModel):
     candidate_links: List[str] = Field(
         default_factory=list,
         description="Selected links to crawl",
     )
-    candidate_links_enriched: List[Dict[str, Any]] = Field(
+    candidate_links_enriched: List[CandidateLink] = Field(
         default_factory=list,
         description="Selected links to crawl with additional information",
     )
+
+
+class DiscoveryJobStatusResponse(JobStatusStageResponse):
+    """Status of a discovery job with the selected links when the job is finished."""
+
+    result: Optional[CandidateLinksOutput] = Field(default=None, description="Selected links when the job is finished.")
 
 
 # --- Pydantic models used only for LLM output parsing ---
