@@ -12,7 +12,8 @@ from src.core.job_execution import JobExecutionContext, reset_current_execution,
 from src.core.observability.correlation import bind_request_session, current_correlation, reset_request_session
 from src.core.observability.logging import LOG_FORMAT, AccessLogPathFilter, CorrelationFilter
 
-MISSING = "--------"
+MISSING_SESSION = "-" * 36
+MISSING_JOB = "-" * 8
 
 
 @pytest.fixture
@@ -46,11 +47,11 @@ def _access_record(path: str, status: int) -> logging.LogRecord:
 
 
 def test_record_outside_any_work_gets_placeholders():
-    assert _columns(MISSING, MISSING) in _emit()
+    assert _columns(MISSING_SESSION, MISSING_JOB) in _emit()
 
 
 def test_record_inside_a_job_carries_both_ids(job_context):
-    expected = _columns(str(job_context.session_id)[:8], str(job_context.job_id)[:8])
+    expected = _columns(str(job_context.session_id), str(job_context.job_id)[:8])
 
     assert expected in _emit()
 
@@ -63,7 +64,7 @@ def test_record_inside_a_request_carries_the_session_only():
     finally:
         reset_request_session(token)
 
-    assert _columns(str(session_id)[:8], MISSING) in line
+    assert _columns(str(session_id), MISSING_JOB) in line
 
 
 def test_job_context_wins_over_a_request_binding(job_context):
@@ -88,7 +89,7 @@ def test_request_binding_is_released_after_reset():
 @pytest.mark.asyncio
 async def test_correlation_is_inherited_by_spawned_tasks(job_context):
     """Job work runs in tasks the runner does not own; they must stay attributable."""
-    expected = _columns(str(job_context.session_id)[:8], str(job_context.job_id)[:8])
+    expected = _columns(str(job_context.session_id), str(job_context.job_id)[:8])
 
     assert expected in await asyncio.create_task(_nested_emit())
 
@@ -100,7 +101,7 @@ async def _nested_emit() -> str:
 @pytest.mark.asyncio
 async def test_correlation_is_inherited_by_work_offloaded_to_a_thread(job_context):
     """CPU-bound job work runs in ``asyncio.to_thread``; its records must keep both ids."""
-    expected = _columns(str(job_context.session_id)[:8], str(job_context.job_id)[:8])
+    expected = _columns(str(job_context.session_id), str(job_context.job_id)[:8])
 
     assert expected in await asyncio.to_thread(_emit)
 
