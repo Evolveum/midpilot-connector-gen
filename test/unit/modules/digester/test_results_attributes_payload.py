@@ -248,7 +248,7 @@ def _get_object_class_detail(stored_detail: dict) -> Any:
 
 
 def test_object_class_detail_leaves_out_keys_an_older_release_stored():
-    """A manual PUT before 1.1.0 could store any key. The rest of the class is returned as stored."""
+    """A manual PUT before 1.0.3 could store any key. The rest of the class is returned as stored."""
     response = _get_object_class_detail(
         {
             "name": "User",
@@ -269,7 +269,7 @@ def test_object_class_detail_leaves_out_keys_an_older_release_stored():
 
 
 def test_object_class_detail_with_a_value_outside_its_schema_is_invalid_stored_data(caplog):
-    """A manual PUT before 1.1.0 could also store values the schema does not allow. They are not
+    """A manual PUT before 1.0.3 could also store values the schema does not allow. They are not
     returned, and the error names the stored data instead of an internal error."""
     with caplog.at_level(logging.WARNING):
         response = _get_object_class_detail(

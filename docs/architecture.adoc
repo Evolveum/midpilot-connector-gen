@@ -163,7 +163,7 @@ fields. Only the check of the sent body rejects them. It calls Pydantic with
 
 Data stored by an earlier release must still be readable. The object class detail
 and the documentation leave out keys that their schema does not know. Before
-1.1.0, a `PUT` of digester results stored any JSON. A stored object class with a
+1.0.3, a `PUT` of digester results stored any JSON. A stored object class with a
 value that its schema does not allow gives `422` with the code
 `invalid_object_classes_output`, and the log names the invalid fields. A valid
 `PUT` or a new extraction of the object classes repairs it. A route
