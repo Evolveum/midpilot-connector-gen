@@ -1,3 +1,70 @@
+== 1.0.3
+
+This release contains all changes since 1.0.2. It changes the behavior of the API
+and deletes inactive sessions by default. Read the upgrade notes before the upgrade.
+
+=== ⚠️ Upgrade notes
+
+
+* Inactive sessions are deleted automatically. The new setting
+`JOBS__SESSION_RETENTION_DAYS` defaults to `7`. The first check runs at start, so
+sessions without a write for more than 7 days are deleted right after the upgrade.
+The value `0` keeps every session, as before.
+* Unknown body fields, query parameters and multipart parts are rejected with `422`,
+together with some invalid values that were accepted before. midPoint 4.11.0,
+4.11.1 and 4.12-M1 need no change. Other clients must send only what
+`docs/api/openapi.json` declares.
+* Every response is checked against its schema. A response that does not match is
+replaced by `500` with the code `internal_error`.
+* Attribute and endpoint extraction for a class without relevant documentation used
+to fail with `400` or `422`. It now returns `200` with a job that records the error.
+* No database migration is required. The exact steps, checks and rollback for each
+change are in link:docs/milestone-notes.adoc[the milestone notes], section 1.0.3.
+
+
+=== 🚀 Features
+
+
+* Delete inactive sessions after 7 days
+* Reject invalid API requests
+* Reject invalid PUT bodies
+* Reject responses that break their schema
+
+
+=== 🐛 Bug Fixes
+
+
+* Decode CFF fonts in uploaded PDFs
+* Strip NUL characters from uploaded documents
+* Continue without relevant documentation
+* Hide exception text from job errors
+* Keep exception text out of partial job errors
+* Keep payloads and LLM output out of logs
+* Keep rejected values out of logs
+* Write the whole session id into logs
+
+
+=== 🛡️ Security
+
+
+* Upgrade vulnerable dependencies (filelock, OpenTelemetry, pypdf, soupsieve)
+* Upgrade langgraph to 1.2.14
+
+
+=== 🧪 Testing
+
+
+* Test database migrations on realistic data
+* Test the latest release on the new schema
+* Test connector workflows with a fake LLM
+* Test /fix, result reuse and LLM outage
+
+
+=== 💼 Other
+
+
+* Remove the unused transformers dependency
+
 == 1.0.0
 
 First stable release. The code is the same as in 0.9.0; only the version was raised

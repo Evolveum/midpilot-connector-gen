@@ -405,7 +405,7 @@ async def read_object_class_detail(
 ) -> ObjectClassDetailResponse:
     """Return the object class detail in its response schema.
 
-    A ``PUT`` before 1.1.0 stored any JSON. Keys the schema does not know are left out. A value
+    A ``PUT`` before 1.0.3 stored any JSON. Keys the schema does not know are left out. A value
     the schema does not allow is reported like any other stored class data that breaks the contract.
     """
     detail = await build_object_class_detail(db, repo, session_id, object_class)
