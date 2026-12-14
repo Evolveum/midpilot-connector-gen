@@ -21,10 +21,11 @@ from src.core.observability.correlation import current_correlation
 LOG_FORMAT = "%(asctime)s | %(levelname)-8s | %(process)d | %(session)s | %(job)s | %(name)s | %(message)s"
 COLOR_LOG_FORMAT = f"%(log_color)s{LOG_FORMAT}"
 
-# Correlation ids are truncated to keep log lines readable. The full uuid is always
-# available on the "Created job ..." record that opens a job's life.
-_CORRELATION_ID_LENGTH = 8
-_MISSING_CORRELATION_ID = "-" * _CORRELATION_ID_LENGTH
+# The session id is written in full, so all records of a session can be found by the
+# id that midPoint and the database use. The job id is cut to keep log lines readable.
+# Its full uuid is on the "Created job ..." record that opens a job's life.
+_SESSION_ID_LENGTH = 36  # a whole uuid
+_JOB_ID_LENGTH = 8
 
 # Successful responses below this status are eligible for access-log exclusion;
 # client and server errors are always logged, whatever the path.
@@ -54,13 +55,13 @@ class CorrelationFilter(logging.Filter):
 
     def filter(self, record: logging.LogRecord) -> bool:
         correlation = current_correlation()
-        record.session = _shorten(correlation.session_id)
-        record.job = _shorten(correlation.job_id)
+        record.session = _format_id(correlation.session_id, _SESSION_ID_LENGTH)
+        record.job = _format_id(correlation.job_id, _JOB_ID_LENGTH)
         return True
 
 
-def _shorten(correlation_id: UUID | None) -> str:
-    return _MISSING_CORRELATION_ID if correlation_id is None else str(correlation_id)[:_CORRELATION_ID_LENGTH]
+def _format_id(correlation_id: UUID | None, length: int) -> str:
+    return "-" * length if correlation_id is None else str(correlation_id)[:length]
 
 
 def describe_validation_error(exc: ValidationError | ValidationException) -> str:
