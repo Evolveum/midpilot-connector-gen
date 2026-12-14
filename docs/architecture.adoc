@@ -239,8 +239,10 @@ migrations, see link:database-migrations.adoc[Database migrations].
 <time> | <level> | <pid> | <session> | <job> | <logger name> | <message>
 ----
 +
-`session` and `job` are the first eight characters of the respective ids, or
-`--------` when the record belongs to neither. They are resolved by
+`session` is the whole session id, so all records of a session can be found by
+the id that midPoint and the database use. `job` is the first eight characters of
+the job id. A record that belongs to no session or job has dashes in that column.
+Both ids are resolved by
 `src/core/observability/correlation.py` from context variables - the job runner
 publishes both for background work, the `bind_session_correlation` dependency
 publishes the session for HTTP requests - so concurrent sessions stay
